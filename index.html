@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>수능애 수시 등급별 대학분석 · 5등급제·9등급제 겸용</title>
+  <title>수능애 수시·학종 통합 분석기 · 5등급제·9등급제 겸용</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <style>
@@ -27,8 +27,8 @@
           수시
         </div>
         <div>
-          <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">수시 등급별 대학분석</h1>
-          <p class="text-[11px] text-slate-500">5등급제(고1·고2) · 9등급제(고3·N수) 전환 · 소수점 내신 · 수시 6장 플래너</p>
+          <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">수시 · 학종 통합 분석기</h1>
+          <p class="text-[11px] text-slate-500">5등급제·9등급제 수시 6장 플래너 + 대학별 학생부종합전형 세특·면접 가이드</p>
         </div>
       </div>
       <div class="flex items-center gap-2">
@@ -40,9 +40,22 @@
         </a>
       </div>
     </div>
+
+    <!-- 메인 탭 바 (수시 6장 분석 / 학종 준비 가이드) -->
+    <div class="bg-slate-50 border-t border-slate-200/80 px-4 sm:px-6 py-2">
+      <div class="max-w-7xl mx-auto flex items-center gap-2">
+        <button type="button" id="main-tab-susi" onclick="switchMainTab('susi')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-600 text-white shadow-xs transition cursor-pointer">
+          📊 수시 6장 분석 (5등급·9등급제)
+        </button>
+        <button type="button" id="main-tab-hakjong" onclick="switchMainTab('hakjong')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition cursor-pointer">
+          📚 학종 준비 · 대학별 가이드
+        </button>
+      </div>
+    </div>
   </header>
 
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+  <!-- ==================== 탭 1: 수시 6장 분석 ==================== -->
+  <main id="view-susi" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
     <!-- 내신 및 전형 조건 입력 -->
     <section class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-5 no-print">
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -60,7 +73,7 @@
           </div>
         </div>
 
-        <!-- 빠른 입력 프리셋 (등급제에 따라 자동 변경) -->
+        <!-- 빠른 입력 프리셋 -->
         <div id="preset-buttons-bar" class="flex flex-wrap items-center gap-1.5"></div>
       </div>
 
@@ -183,7 +196,7 @@
       </div>
 
       <!-- 우측 수시 6장 포트폴리오 -->
-      <aside class="lg:col-span-4 rounded-3xl bg-[#0F172A] text-white p-5 sm:p-6 shadow-xl sticky top-20 space-y-4">
+      <aside class="lg:col-span-4 rounded-3xl bg-[#0F172A] text-white p-5 sm:p-6 shadow-xl sticky top-28 space-y-4">
         <div class="flex items-center justify-between">
           <div>
             <div class="flex items-center gap-2">
@@ -209,8 +222,116 @@
     </section>
   </main>
 
+  <!-- ==================== 탭 2: 학종 준비 · 대학별 가이드 ==================== -->
+  <main id="view-hakjong" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+    <!-- 상단 핵심 체크 4요소 배너 -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 no-print">
+      <div class="rounded-3xl bg-white border border-indigo-200 p-4 shadow-xs space-y-1">
+        <span class="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-[11px] font-extrabold">1. 학업역량</span>
+        <h3 class="text-sm font-extrabold text-slate-900 pt-1">학업성취도 · 탐구력</h3>
+        <p class="text-xs text-slate-600 leading-relaxed">관련 교과 등급 추이, 심화 과목 이수 여부, 수업 내 질문과 확장 탐구 흐름</p>
+      </div>
+      <div class="rounded-3xl bg-white border border-emerald-200 p-4 shadow-xs space-y-1">
+        <span class="px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-extrabold">2. 진로역량</span>
+        <h3 class="text-sm font-extrabold text-slate-900 pt-1">전공·계열 연계성</h3>
+        <p class="text-xs text-slate-600 leading-relaxed">희망 계열 선택과목 이수, 교과 세특·동아리·독서 활동의 일관된 심화 과정</p>
+      </div>
+      <div class="rounded-3xl bg-white border border-amber-200 p-4 shadow-xs space-y-1">
+        <span class="px-2.5 py-0.5 rounded-lg bg-amber-50 text-amber-800 text-[11px] font-extrabold">3. 공동체역량</span>
+        <h3 class="text-sm font-extrabold text-slate-900 pt-1">협업 · 성실성 · 리더십</h3>
+        <p class="text-xs text-slate-600 leading-relaxed">모둠 프로젝트 역할 수행, 학급·학교 기여도, 출결 및 행동특성 기록</p>
+      </div>
+      <div class="rounded-3xl bg-white border border-rose-200 p-4 shadow-xs space-y-1">
+        <span class="px-2.5 py-0.5 rounded-lg bg-rose-50 text-rose-700 text-[11px] font-extrabold">4. 전형 변수</span>
+        <h3 class="text-sm font-extrabold text-slate-900 pt-1">서류100 vs 면접 · 최저</h3>
+        <p class="text-xs text-slate-600 leading-relaxed">서류형/면접형 구분, 제시문 면접 여부, 수능최저 적용 기준 확인</p>
+      </div>
+    </section>
+
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- 좌측: 대학별 학종 가이드 검색 및 카드 -->
+      <div class="lg:col-span-8 space-y-4 no-print">
+        <div class="bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+            <input id="hj-search-input" type="text" oninput="renderHakjongGuides()" placeholder="대학명, 전형명(활동우수, 학업우수, 자기추천 등), 세특 키워드 검색..." class="sm:col-span-6 rounded-2xl border border-slate-200 px-3.5 py-2 text-xs sm:text-sm font-semibold focus:outline-none focus:border-indigo-600" />
+            <select id="hj-interview-filter" onchange="renderHakjongGuides()" class="sm:col-span-3 rounded-2xl border border-slate-200 px-3 py-2 text-xs sm:text-sm font-bold text-slate-700">
+              <option value="all">면접 전체</option>
+              <option value="서류100">서류 100% (면접 없음)</option>
+              <option value="면접형">단계별 면접 포함</option>
+            </select>
+            <select id="hj-min-filter" onchange="renderHakjongGuides()" class="sm:col-span-3 rounded-2xl border border-slate-200 px-3 py-2 text-xs sm:text-sm font-bold text-slate-700">
+              <option value="all">수능최저 전체</option>
+              <option value="미적용">수능최저 미적용</option>
+              <option value="적용">수능최저 적용</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="hakjong-guide-grid" class="space-y-4"></div>
+      </div>
+
+      <!-- 우측: 학생별 학종 컨설팅 메모 & 체크리스트 -->
+      <aside class="lg:col-span-4 rounded-3xl bg-[#0F172A] text-white p-5 sm:p-6 shadow-xl sticky top-28 space-y-4">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-lg bg-indigo-500/30 text-indigo-300 text-[11px] font-extrabold">상담 기록 · 카톡 전송용</span>
+          <h2 class="text-base sm:text-lg font-extrabold mt-1">학생별 학종 준비 체크메모</h2>
+          <p class="text-[11px] text-slate-400">상담 중 세특 보완 과목과 목표 전형을 적어 바로 복사해 전달하세요.</p>
+        </div>
+
+        <div class="space-y-3 text-xs">
+          <div>
+            <label class="block font-bold text-slate-300 mb-1">학생 이름 / 희망 계열</label>
+            <input id="hj-memo-student" type="text" placeholder="예: 김민수 (고2 · 경영/경제 계열)" class="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-white font-semibold focus:outline-none focus:border-indigo-400" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-300 mb-1">강점 교과 및 핵심 탐구 주제</label>
+            <textarea id="hj-memo-strength" rows="2" placeholder="예: 수학·사회 세특 우수, 데이터 기반 소비자 행동 탐구 보고서" class="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-white font-semibold focus:outline-none focus:border-indigo-400"></textarea>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-300 mb-1">보완할 세특 · 창체 · 면접 포인트</label>
+            <textarea id="hj-memo-improve" rows="3" placeholder="예: 영어 원서 심화 읽기 연계 필요, 2학기 탐구 주제 후속 심화 연결" class="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-white font-semibold focus:outline-none focus:border-indigo-400"></textarea>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-300 mb-1">목표 학종 전형 조합</label>
+            <textarea id="hj-memo-targets" rows="2" placeholder="예: 중앙대 CAU탐구형, 건국대 KU자기추천, 경희대 네오르네상스" class="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-white font-semibold focus:outline-none focus:border-indigo-400"></textarea>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-800 no-print">
+          <button type="button" onclick="copyHakjongMemo()" class="py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold transition cursor-pointer">
+            상담 메모 복사
+          </button>
+          <button type="button" onclick="window.print()" class="py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold transition cursor-pointer">
+            인쇄 / PDF 저장
+          </button>
+        </div>
+      </aside>
+    </section>
+  </main>
+
   <script>
-    // 기준 컷은 9등급제 기준으로 저장하고, 5등급제 선택 시 비율 환산 함수로 자동 변환
+    // 메인 탭 전환
+    function switchMainTab(tab) {
+      var susiView = document.getElementById('view-susi');
+      var hjView = document.getElementById('view-hakjong');
+      var susiBtn = document.getElementById('main-tab-susi');
+      var hjBtn = document.getElementById('main-tab-hakjong');
+
+      if (tab === 'susi') {
+        susiView.classList.remove('hidden');
+        hjView.classList.add('hidden');
+        susiBtn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-600 text-white shadow-xs transition cursor-pointer';
+        hjBtn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition cursor-pointer';
+      } else {
+        susiView.classList.add('hidden');
+        hjView.classList.remove('hidden');
+        hjBtn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-indigo-600 text-white shadow-xs transition cursor-pointer';
+        susiBtn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-white border border-slate-200 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition cursor-pointer';
+        renderHakjongGuides();
+      }
+    }
+
+    // ==================== 수시 6장 분석 데이터 & 로직 ====================
     var SUSI_PROGRAMS = [
       { id: 'yonsei_jong', univ: '연세대학교', type: '학종', title: '활동우수형', region: '서울', dept: '경영·경제·언론홍보·컴공', cutHum: 1.55, cutNat: 1.50, minText: '수능최저 미적용(서류+면접)', note: '학생부 서류 충실도 및 면접 핵심' },
       { id: 'korea_jong', univ: '고려대학교', type: '학종', title: '학업우수형', region: '서울', dept: '경영·정경·전기전자·컴퓨터', cutHum: 1.65, cutNat: 1.60, minText: '수능최저 적용(영역별 합 기준)', note: '학업역량·계열적합성 및 수능최저 병행' },
@@ -220,6 +341,7 @@
       { id: 'cau_gyo', univ: '중앙대학교', type: '교과', title: '지역균형', region: '서울', dept: '경영경제·소프트웨어·AI', cutHum: 1.75, cutNat: 1.70, minText: '수능최저 적용', note: '내신 등급 + 수능최저 충족 핵심' },
       { id: 'cau_jong', univ: '중앙대학교', type: '학종', title: 'CAU탐구형 / 융합형', region: '서울', dept: '경영·미디어·소프트웨어', cutHum: 2.15, cutNat: 2.05, minText: '수능최저 미적용', note: '탐구형은 전공탐구 역량 비중 높음' },
       { id: 'khu_gyo', univ: '경희대학교', type: '교과', title: '지역균형', region: '서울', dept: '경영·회계세무·전자공·생물', cutHum: 1.95, cutNat: 1.90, minText: '수능최저 적용', note: '교과 80% + 교과종합평가 20%' },
+      { id: 'khu_jong', univ: '경희대학교', type: '학종', title: '네오르네상스', region: '서울', dept: '경영·호텔관광·정보디스플레이·생물', cutHum: 2.25, cutNat: 2.15, minText: '수능최저 미적용(면접형)', note: '1단계 서류 + 2단계 면접, 진로탐구 강조' },
       { id: 'konkuk_jong', univ: '건국대학교', type: '학종', title: 'KU자기추천', region: '서울', dept: '경영·응용통계·스마트운행체·컴공', cutHum: 2.35, cutNat: 2.25, minText: '수능최저 미적용', note: '전공 관련 활동·세특 깊이가 중요' },
       { id: 'dongguk_jong', univ: '동국대학교', type: '학종', title: 'Do Dream', region: '서울', dept: '경찰행정·경영·AI소프트웨어', cutHum: 2.45, cutNat: 2.35, minText: '수능최저 미적용', note: '학교생활 충실도 및 전공 관심도 평가' },
       { id: 'soongsil_gyo', univ: '숭실대학교', type: '교과', title: '학생부우수자', region: '서울', dept: '금융·경영·컴퓨터학부·전자정보', cutHum: 2.55, cutNat: 2.45, minText: '수능최저 적용', note: '수능최저 충족 시 실질 경쟁률 하락' },
@@ -236,6 +358,100 @@
       { id: 'gachon_non', univ: '가천대학교', type: '논술', title: '약술형 논술', region: '경기·인천', dept: '경영·미디어·반도체·소프트웨어', cutHum: 4.50, cutNat: 4.40, minText: '수능최저 미적용', note: '내신 부담 완화 및 단답·약술형 문항 대비' }
     ];
 
+    // ==================== 대학별 학종 가이드 데이터 ====================
+    var HAKJONG_GUIDES = [
+      {
+        univ: '서울대학교',
+        programs: '일반전형 · 지역균형전형',
+        interview: '면접형',
+        minLimit: '적용',
+        evalFocus: '학업능력, 자기주도적 학업태도, 전공분야에 대한 관심, 지적 호기심, 공동체 의식',
+        recordTip: '단순 활동 개수나 화려한 스펙보다 교과 수업에서 생긴 의문을 스스로 확장·심화해 해결한 탐구 깊이를 가장 높게 평가합니다. 진로 선택과목 이수 충실도도 중요합니다.',
+        interviewTip: '일반전형은 제시문 기반 구술면접, 지역균형은 서류 기반 확인 면접 중심으로 학생부에 적힌 탐구 원리와 한계점을 정확히 설명할 수 있어야 합니다.'
+      },
+      {
+        univ: '연세대학교',
+        programs: '활동우수형 · 국제형',
+        interview: '면접형',
+        minLimit: '미적용',
+        evalFocus: '학업역량, 진로역량, 공동체역량의 균형 및 제출 서류의 진정성·일관성',
+        recordTip: '수능최저가 없는 대신 서류 경쟁력이 매우 중요합니다. 1~3학년에 걸쳐 관심 주제가 어떻게 심화되었는지 세특과 창체가 유기적으로 연결되어야 합니다.',
+        interviewTip: '제시문 기반 면접(논리적 사고력·통합적 분석력) 비중이 크므로 기출 제시문 구조 분석과 시간 내 답변 정리 연습이 필수입니다.'
+      },
+      {
+        univ: '고려대학교',
+        programs: '학업우수전형 · 계열적합전형',
+        interview: '면접형',
+        minLimit: '적용',
+        evalFocus: '학업역량(성취수준 및 학업태도), 자기계발역량, 공동체역량',
+        recordTip: '학업우수형은 내신 성취도와 수능최저 충족력이 핵심이며, 계열적합형은 최저가 없는 대신 지원 계열 관련 심화 탐구 기록과 면접 변별력이 큽니다.',
+        interviewTip: '제시문 기반 면접에서 핵심 개념을 적용해 문제를 해결하는 논리 전개를 평가합니다.'
+      },
+      {
+        univ: '성균관대학교',
+        programs: '계열모집 · 학과모집 · 탐구형',
+        interview: '서류100',
+        minLimit: '미적용',
+        evalFocus: '학업역량(성취도·학업태도), 탐구역량(탐구활동·전공관심), 공동체역량',
+        recordTip: '면접 없이 서류 100%로 선발하는 모집단위가 많아 교과 세특의 구체성과 탐구 과정 서술이 당락을 좌우합니다. 계열모집은 폭넓은 기초학업역량, 학과모집은 전공적합성이 유리합니다.',
+        interviewTip: '일부 모집단위(의예·사범·스포츠과학 등)를 제외하면 면접이 없으므로 서류 완성도가 곧 합격선입니다.'
+      },
+      {
+        univ: '서강대학교',
+        programs: '일반전형',
+        interview: '서류100',
+        minLimit: '미적용',
+        evalFocus: '학업역량(기초학업·심화학습), 공동체역량, 성장가능성',
+        recordTip: '수능최저와 면접 없이 서류 100%로 선발하며, 다전공 제도가 활성화된 특성상 특정 과목 편식보다 주요 교과의 고른 성취와 자기주도적 학습 태도를 중시합니다.',
+        interviewTip: '면접 미실시 전형으로 3학년 1학기까지의 교과 성적 추이와 세특 디테일이 핵심입니다.'
+      },
+      {
+        univ: '한양대학교',
+        programs: '서류형 · 추천형 · 면접형',
+        interview: '서류100',
+        minLimit: '미적용',
+        evalFocus: '학업역량, 진로역량, 공동체역량(학교생활 성실도 및 협업)',
+        recordTip: '수능최저가 없어 학생부 기록의 밀도가 매우 중요합니다. 교과 수업에서 배운 개념을 실생활·전공 주제에 적용해 본 탐구 보고서·발표 기록이 강점이 됩니다.',
+        interviewTip: '서류형은 면접 없이 평가하며, 면접형 지원 시에는 학생부 기반 진위 및 탐구 깊이 확인 질문에 대비해야 합니다.'
+      },
+      {
+        univ: '중앙대학교',
+        programs: 'CAU융합형인재 · CAU탐구형인재',
+        interview: '서류100',
+        minLimit: '미적용',
+        evalFocus: '학업역량, 진로역량(탐구력·전공연계), 공동체역량',
+        recordTip: 'CAU융합형은 학교생활 전반의 균형 잡힌 성취와 공동체 활동, CAU탐구형은 특정 분야에 대한 깊이 있는 지적 탐구와 세특 기록을 중점 평가합니다.',
+        interviewTip: '탐구형 일부 단계별 면접 외에는 서류 중심 평가 비중이 높습니다.'
+      },
+      {
+        univ: '경희대학교',
+        programs: '네오르네상스전형',
+        interview: '면접형',
+        minLimit: '미적용',
+        evalFocus: '학업역량, 진로역량(전공 관련 교과 이수 및 탐구), 공동체역량',
+        recordTip: '1단계 서류평가 후 2단계 면접을 실시하며, 지원 전공과 관련된 권장과목 이수 여부와 세특에서의 자기주도적 탐구 노력이 중요합니다.',
+        interviewTip: '출제문항 없이 학생부(서류) 기반 확인 면접으로 진행되므로 세특·동아리 활동의 동기와 결과를 명확히 정리해야 합니다.'
+      },
+      {
+        univ: '건국대학교 · 동국대학교',
+        programs: 'KU자기추천 · Do Dream',
+        interview: '면접형',
+        minLimit: '미적용',
+        evalFocus: '진로역량(전공 관심도 및 활동 연계), 학업역량, 발전가능성',
+        recordTip: '내신 등급이 다소 불리하더라도 희망 전공과 연결된 교과 세특·동아리·독서 활동이 뚜렷하면 1단계 서류 통과 후 면접에서 역전 사례가 자주 나옵니다.',
+        interviewTip: '서류 기반 개별 면접 비중이 높으므로 학생부에 기재된 모든 활동의 핵심 내용을 1분 요약으로 설명할 수 있게 준비합니다.'
+      },
+      {
+        univ: '지방 거점국립대 (경북대·부산대·충남대 등)',
+        programs: '일반학생 · 지역인재 종합전형',
+        interview: '서류100',
+        minLimit: '적용',
+        evalFocus: '학업성취도, 전공적합성, 학교생활 충실도 및 지역인재 요건',
+        recordTip: '서류 100% 전형과 면접형 전형이 함께 운영되며, 일부 모집단위는 수능최저학력기준이 적용되므로 최저 충족 시 실질 경쟁률이 크게 낮아집니다.',
+        interviewTip: '면접 실시 전형의 경우 학생부 기반 기본 소양 및 전공 관심도 확인 질문 위주로 출제됩니다.'
+      }
+    ];
+
     var GPA_SUBJECTS = [
       { key: 'kor', label: '국어 내신' },
       { key: 'math', label: '수학 내신' },
@@ -244,17 +460,15 @@
     ];
 
     var state = {
-      gradeScale: 5, // 5 (5등급제: 1.00~5.00) | 9 (9등급제: 1.00~9.00)
+      gradeScale: 5,
       track: 'hum',
       gpa: { kor: 1.40, math: 1.55, eng: 1.30, socsci: 1.55 },
       typeFilter: 'all',
       portfolio: []
     };
 
-    // 9등급제 커트라인을 5등급제 비율 기준 컷으로 환산
     function mapCutToScale(cut9) {
       if (state.gradeScale === 9) return cut9;
-      // 9등급제 1.0 -> 5등급제 1.00 / 9등급제 2.5 -> 5등급제 1.65 / 9등급제 4.5 -> 5등급제 2.60 / 9등급제 9.0 -> 5.00
       if (cut9 <= 2.5) return 1.00 + (cut9 - 1.0) * 0.43;
       if (cut9 <= 4.5) return 1.645 + (cut9 - 2.5) * 0.48;
       return Math.min(5.00, 2.605 + (cut9 - 4.5) * 0.53);
@@ -610,6 +824,71 @@
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(function() {
           alert('수시 6장 포트폴리오가 클립보드에 복사되었습니다.');
+        });
+      } else {
+        prompt('아래 내용을 복사해 사용하세요:', text);
+      }
+    }
+
+    // ==================== 탭 2: 학종 가이드 렌더링 & 복사 ====================
+    function renderHakjongGuides() {
+      var q = (document.getElementById('hj-search-input').value || '').trim().toLowerCase();
+      var ivFilter = document.getElementById('hj-interview-filter').value;
+      var minFilter = document.getElementById('hj-min-filter').value;
+
+      var list = HAKJONG_GUIDES.filter(function(item) {
+        if (ivFilter !== 'all' && item.interview !== ivFilter) return false;
+        if (minFilter !== 'all' && item.minLimit !== minFilter) return false;
+        if (q) {
+          var hay = (item.univ + ' ' + item.programs + ' ' + item.evalFocus + ' ' + item.recordTip + ' ' + item.interviewTip).toLowerCase();
+          if (hay.indexOf(q) === -1) return false;
+        }
+        return true;
+      });
+
+      var grid = document.getElementById('hakjong-guide-grid');
+      grid.innerHTML = '';
+
+      list.forEach(function(item) {
+        var card = document.createElement('div');
+        card.className = 'rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 shadow-xs space-y-3';
+        card.innerHTML =
+          '<div class="flex flex-wrap items-center justify-between gap-2">' +
+            '<div>' +
+              '<h3 class="text-lg font-extrabold text-slate-900">' + item.univ + '</h3>' +
+              '<p class="text-xs font-bold text-indigo-600">' + item.programs + '</p>' +
+            '</div>' +
+            '<div class="flex items-center gap-1.5">' +
+              '<span class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold ' + (item.interview === '서류100' ? 'bg-slate-100 text-slate-700' : 'bg-indigo-50 text-indigo-700') + '">' + item.interview + '</span>' +
+              '<span class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold ' + (item.minLimit === '미적용' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800') + '">수능최저 ' + item.minLimit + '</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="rounded-2xl bg-slate-50 p-3.5 space-y-2 text-xs leading-relaxed">' +
+            '<p><span class="font-extrabold text-slate-800">● 핵심 평가 요소: </span><span class="text-slate-700">' + item.evalFocus + '</span></p>' +
+            '<p><span class="font-extrabold text-emerald-700">● 학생부(세특·창체) 기록 포인트: </span><span class="text-slate-700">' + item.recordTip + '</span></p>' +
+            '<p><span class="font-extrabold text-indigo-700">● 면접·지원 전략: </span><span class="text-slate-700">' + item.interviewTip + '</span></p>' +
+          '</div>';
+        grid.appendChild(card);
+      });
+    }
+
+    function copyHakjongMemo() {
+      var st = (document.getElementById('hj-memo-student').value || '').trim() || '(미입력)';
+      var str = (document.getElementById('hj-memo-strength').value || '').trim() || '(미입력)';
+      var imp = (document.getElementById('hj-memo-improve').value || '').trim() || '(미입력)';
+      var tgt = (document.getElementById('hj-memo-targets').value || '').trim() || '(미입력)';
+
+      var text = [
+        '[수능애 학생부종합전형(학종) 상담 요약]',
+        '• 학생/계열: ' + st,
+        '• 강점 교과 및 탐구: ' + str,
+        '• 보완할 세특·면접 포인트: ' + imp,
+        '• 목표 학종 전형: ' + tgt
+      ].join('\n');
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function() {
+          alert('학종 상담 요약이 클립보드에 복사되었습니다.');
         });
       } else {
         prompt('아래 내용을 복사해 사용하세요:', text);
