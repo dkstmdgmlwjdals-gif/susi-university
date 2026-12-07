@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>수능애 수시 등급별 대학분석 · 수시 6장 전략 플래너</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <style>
+    body {
+      font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
+      background-color: #F4F6FB;
+      color: #0F172A;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- 상단 헤더 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white font-black text-sm flex items-center justify-center shadow-sm">
+          수시
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">수시 등급별 대학분석</h1>
+          <p class="text-[11px] text-slate-500">내신 교과 평균 · 전형(교과/학종/논술) · 수능최저 반영 수시 6장 플래너</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="https://go-university.vercel.app/" class="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-extrabold transition">
+          정시 분석기
+        </a>
+        <a href="https://jymain.vercel.app/" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold transition">
+          ← 통합 포털
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+    <!-- 내신 및 전형 조건 입력 -->
+    <section class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-5 no-print">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="inline-flex p-1 rounded-2xl bg-slate-100 border border-slate-200">
+            <button type="button" id="track-hum" onclick="setTrack('hum')" class="px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-600 text-white shadow-xs transition cursor-pointer">인문계</button>
+            <button type="button" id="track-nat" onclick="setTrack('nat')" class="px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold text-slate-600 hover:text-slate-900 transition cursor-pointer">자연계</button>
+          </div>
+
+          <select id="min-status-select" onchange="recalculateAll()" class="rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:border-emerald-600">
+            <option value="met">수능최저 충족 가능 (기준)</option>
+            <option value="borderline">수능최저 아슬아슬/일부 충족</option>
+            <option value="unmet">수능최저 미충족 (최저 없는 전형 유리)</option>
+          </select>
+
+          <select id="activity-level-select" onchange="recalculateAll()" class="rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:border-emerald-600">
+            <option value="strong">비교과·세특 충실 (학종 경쟁력 양호)</option>
+            <option value="normal">비교과·세특 보통</option>
+            <option value="weak">교과 성적 위주 (교과·논술 중심)</option>
+          </select>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-xs font-bold text-slate-400 mr-1">빠른 입력:</span>
+          <button type="button" onclick="applyPreset([1,1,1,1])" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-bold text-slate-700 transition cursor-pointer">최상위(1.0)</button>
+          <button type="button" onclick="applyPreset([2,2,2,2])" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-bold text-slate-700 transition cursor-pointer">상위권(2.0)</button>
+          <button type="button" onclick="applyPreset([3,3,3,3])" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-bold text-slate-700 transition cursor-pointer">중상위(3.0)</button>
+          <button type="button" onclick="applyPreset([4,4,4,4])" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-bold text-slate-700 transition cursor-pointer">중위권(4.0)</button>
+          <button type="button" onclick="applyPreset([5,5,5,5])" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-bold text-slate-700 transition cursor-pointer">중하위(5.0)</button>
+        </div>
+      </div>
+
+      <div id="grade-inputs-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+    </section>
+
+    <!-- 요약 카드 5개 -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+      <div class="sm:col-span-2 lg:col-span-1 rounded-3xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white p-5 shadow-md flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-emerald-100">주요 교과 평균</span>
+          <span id="track-badge" class="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-extrabold">인문계 기준</span>
+        </div>
+        <div class="my-2">
+          <span id="avg-gpa-display" class="text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums">2.00</span>
+          <span class="text-sm font-bold ml-1">등급</span>
+        </div>
+        <p id="susi-note" class="text-[11px] text-emerald-100 leading-snug">수능최저 충족 기준 · 학종 경쟁력 양호</p>
+      </div>
+
+      <div class="rounded-3xl bg-white border border-slate-200 p-5 shadow-xs flex flex-col justify-between">
+        <span class="text-xs font-extrabold text-slate-500">지원 전략별</span>
+        <div class="space-y-1.5 mt-2 text-xs font-extrabold">
+          <div class="flex items-center justify-between">
+            <span class="text-rose-600">상향·소신</span>
+            <span id="count-reach" class="text-slate-900">0건</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-blue-600">적정</span>
+            <span id="count-fit" class="text-slate-900">0건</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-emerald-600">안정</span>
+            <span id="count-safe" class="text-slate-900">0건</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="rounded-3xl bg-white border border-slate-200 p-5 shadow-xs flex flex-col justify-between">
+        <div class="flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+          <span class="text-xs font-extrabold text-blue-700">학생부교과</span>
+        </div>
+        <div class="mt-3">
+          <span id="count-gyo" class="text-3xl font-extrabold text-slate-900 tabular-nums">0</span>
+          <span class="text-xs font-bold text-slate-500 ml-1">건</span>
+        </div>
+      </div>
+
+      <div class="rounded-3xl bg-white border border-slate-200 p-5 shadow-xs flex flex-col justify-between">
+        <div class="flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+          <span class="text-xs font-extrabold text-indigo-700">학생부종합</span>
+        </div>
+        <div class="mt-3">
+          <span id="count-jong" class="text-3xl font-extrabold text-slate-900 tabular-nums">0</span>
+          <span class="text-xs font-bold text-slate-500 ml-1">건</span>
+        </div>
+      </div>
+
+      <div class="rounded-3xl bg-white border border-slate-200 p-5 shadow-xs flex flex-col justify-between">
+        <div class="flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span class="text-xs font-extrabold text-amber-700">논술전형</span>
+        </div>
+        <div class="mt-3">
+          <span id="count-nonsul" class="text-3xl font-extrabold text-slate-900 tabular-nums">0</span>
+          <span class="text-xs font-bold text-slate-500 ml-1">건</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 하단 2열: 전형 목록 & 수시 6장 포트폴리오 -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div class="lg:col-span-8 space-y-4 no-print">
+        <div class="bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3.5">
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+            <input id="search-input" type="text" oninput="renderPrograms()" placeholder="대학명, 전형명, 학과, 지역 검색..." class="sm:col-span-6 rounded-2xl border border-slate-200 px-3.5 py-2 text-xs sm:text-sm font-semibold focus:outline-none focus:border-emerald-600" />
+            <select id="region-filter" onchange="renderPrograms()" class="sm:col-span-3 rounded-2xl border border-slate-200 px-3 py-2 text-xs sm:text-sm font-bold text-slate-700">
+              <option value="all">전체 지역</option>
+              <option value="서울">서울</option>
+              <option value="경기·인천">경기·인천</option>
+              <option value="지방거점·충청">지방거점·충청</option>
+              <option value="영남·호남·강원">영남·호남·강원</option>
+            </select>
+            <select id="strategy-filter" onchange="renderPrograms()" class="sm:col-span-3 rounded-2xl border border-slate-200 px-3 py-2 text-xs sm:text-sm font-bold text-slate-700">
+              <option value="all">전체 전략</option>
+              <option value="상향·소신">상향·소신</option>
+              <option value="적정">적정</option>
+              <option value="안정">안정</option>
+            </select>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="setTypeFilter('all')" id="typ-all" class="px-3.5 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold cursor-pointer">전체전형</button>
+              <button type="button" onclick="setTypeFilter('교과')" id="typ-교과" class="px-3.5 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold cursor-pointer">학생부교과</button>
+              <button type="button" onclick="setTypeFilter('학종')" id="typ-학종" class="px-3.5 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold cursor-pointer">학생부종합</button>
+              <button type="button" onclick="setTypeFilter('논술')" id="typ-논술" class="px-3.5 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold cursor-pointer">논술</button>
+            </div>
+            <span id="visible-prog-count" class="text-xs font-bold text-slate-400">총 0개 전형</span>
+          </div>
+        </div>
+
+        <div id="program-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+
+      <!-- 우측 수시 6장 포트폴리오 -->
+      <aside class="lg:col-span-4 rounded-3xl bg-[#0F172A] text-white p-5 sm:p-6 shadow-xl sticky top-20 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-base sm:text-lg font-extrabold">★ 수시 6장 포트폴리오</h2>
+              <span id="portfolio-count-badge" class="px-2 py-0.5 rounded-full bg-emerald-400 text-slate-950 text-xs font-black">0 / 6</span>
+            </div>
+            <p id="portfolio-summary-line" class="text-[11px] text-slate-400 mt-0.5">인문계 · 내신 2.00등급</p>
+          </div>
+          <button type="button" onclick="clearPortfolio()" class="text-[11px] text-slate-400 hover:text-white underline cursor-pointer no-print">초기화</button>
+        </div>
+
+        <div id="portfolio-list" class="min-h-[220px] max-h-[420px] overflow-y-auto space-y-2.5 pr-1"></div>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-800 no-print">
+          <button type="button" onclick="copyPortfolioText()" class="py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition cursor-pointer">
+            카톡/텍스트 복사
+          </button>
+          <button type="button" onclick="window.print()" class="py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold transition cursor-pointer">
+            인쇄 / PDF 저장
+          </button>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    var SUSI_PROGRAMS = [
+      { id: 'yonsei_jong', univ: '연세대학교', type: '학종', title: '활동우수형', region: '서울', dept: '경영·경제·언론홍보·컴공', cutHum: 1.55, cutNat: 1.50, minText: '수능최저 미적용(서류+면접)', needsAct: true, note: '학생부 서류 충실도 및 면접 핵심' },
+      { id: 'korea_jong', univ: '고려대학교', type: '학종', title: '학업우수형', region: '서울', dept: '경영·정경·전기전자·컴퓨터', cutHum: 1.65, cutNat: 1.60, minText: '수능최저 적용(영역별 합 기준)', needsAct: true, note: '학업역량·계열적합성 및 수능최저 병행' },
+      { id: 'korea_gyo', univ: '고려대학교', type: '교과', title: '학교추천', region: '서울', dept: '인문·상경·자연·공학', cutHum: 1.45, cutNat: 1.42, minText: '수능최저 높음', needsAct: false, note: '교과 등급 + 수능최저 충족 여부 결정적' },
+      { id: 'skku_jong', univ: '성균관대학교', type: '학종', title: '계열모집 / 학과모집', region: '서울', dept: '글로벌경영·반도체·소프트웨어', cutHum: 1.85, cutNat: 1.80, minText: '일부 모집단위 최저 적용', needsAct: true, note: '학업수준 및 활동우수성 종합 평가' },
+      { id: 'hanyang_jong', univ: '한양대학교', type: '학종', title: '추천형 / 서류형', region: '서울', dept: '파이낸스경영·융합전자·컴퓨터', cutHum: 1.90, cutNat: 1.82, minText: '수능최저 미적용', needsAct: true, note: '수능최저 없어 내신+세특 경쟁 치열' },
+      { id: 'cau_gyo', univ: '중앙대학교', type: '교과', title: '지역균형', region: '서울', dept: '경영경제·소프트웨어·AI', cutHum: 1.75, cutNat: 1.70, minText: '수능최저 적용', needsAct: false, note: '내신 등급 + 수능최저 충족 핵심' },
+      { id: 'cau_jong', univ: '중앙대학교', type: '학종', title: 'CAU탐구형 / 융합형', region: '서울', dept: '경영·미디어·소프트웨어', cutHum: 2.15, cutNat: 2.05, minText: '수능최저 미적용', needsAct: true, note: '탐구형은 전공탐구 역량 비중 높음' },
+      { id: 'khu_gyo', univ: '경희대학교', type: '교과', title: '지역균형', region: '서울', dept: '경영·회계세무·전자공·생물', cutHum: 1.95, cutNat: 1.90, minText: '수능최저 적용', needsAct: false, note: '교과 80% + 교과종합평가 20%' },
+      { id: 'konkuk_jong', univ: '건국대학교', type: '학종', title: 'KU자기추천', region: '서울', dept: '경영·응용통계·스마트운행체·컴공', cutHum: 2.35, cutNat: 2.25, minText: '수능최저 미적용', needsAct: true, note: '전공 관련 활동·세특 깊이가 중요' },
+      { id: 'dongguk_jong', univ: '동국대학교', type: '학종', title: 'Do Dream', region: '서울', dept: '경찰행정·경영·AI소프트웨어', cutHum: 2.45, cutNat: 2.35, minText: '수능최저 미적용', needsAct: true, note: '학교생활 충실도 및 전공 관심도 평가' },
+      { id: 'soongsil_gyo', univ: '숭실대학교', type: '교과', title: '학생부우수자', region: '서울', dept: '금융·경영·컴퓨터학부·전자정보', cutHum: 2.55, cutNat: 2.45, minText: '수능최저 적용', needsAct: false, note: '수능최저 충족 시 실질 경쟁률 하락' },
+      { id: 'sejong_gyo', univ: '세종대학교', type: '교과', title: '지역균형', region: '서울', dept: '호텔관광·경영·소프트웨어·AI', cutHum: 2.65, cutNat: 2.55, minText: '수능최저 적용', needsAct: false, note: '교과 성적 및 최저 기준 확인 필요' },
+      { id: 'inha_gyo', univ: '인하대학교', type: '교과', title: '지역균형', region: '경기·인천', dept: '아태물류·경영·기계·항공우주', cutHum: 2.75, cutNat: 2.65, minText: '수능최저 적용', needsAct: false, note: '인천·경기권 대표 교과전형' },
+      { id: 'ajou_jong', univ: '아주대학교', type: '학종', title: 'ACE전형', region: '경기·인천', dept: '금융공·경영·소프트웨어·전자공', cutHum: 2.85, cutNat: 2.70, minText: '수능최저 미적용', needsAct: true, note: '수능최저 없으며 학업·전공적합성 반영' },
+      { id: 'gachon_gyo', univ: '가천대학교', type: '교과', title: '지역균형', region: '경기·인천', dept: '경영·미디어·반도체·AISW', cutHum: 3.15, cutNat: 3.05, minText: '수능최저 미적용', needsAct: false, note: '교과 반영 비율 높고 인원 많음' },
+      { id: 'knu_gyo', univ: '경북대학교', type: '교과', title: '교과우수자', region: '영남·호남·강원', dept: '경영·행정·모바일공·전자공', cutHum: 2.45, cutNat: 2.35, minText: '수능최저 적용', needsAct: false, note: '거점국립대 교과전형, 수능최저 중요' },
+      { id: 'pnu_gyo', univ: '부산대학교', type: '교과', title: '교과이수충실전형', region: '영남·호남·강원', dept: '경영·경제·기계공·전기전자', cutHum: 2.40, cutNat: 2.30, minText: '수능최저 적용', needsAct: false, note: '부울경 거점국립대 주요 전형' },
+      { id: 'cnu_gyo', univ: '충남대학교', type: '교과', title: '학생부교과(일반)', region: '지방거점·충청', dept: '행정·경영·컴퓨터융합·전기공', cutHum: 2.85, cutNat: 2.75, minText: '수능최저 일부 적용', needsAct: false, note: '대전·충청권 거점국립대' },
+      { id: 'hanyang_non', univ: '한양대학교', type: '논술', title: '논술전형', region: '서울', dept: '인문·상경·자연·공학', cutHum: 3.20, cutNat: 3.10, minText: '수능최저 미적용', needsAct: false, note: '내신 반영 비중 낮고 논술 실력 중심' },
+      { id: 'cau_non', univ: '중앙대학교', type: '논술', title: '논술전형', region: '서울', dept: '인문·경영경제·소프트웨어·AI', cutHum: 3.30, cutNat: 3.20, minText: '수능최저 적용', needsAct: false, note: '논술 70% + 학생부 30% + 수능최저' },
+      { id: 'khu_non', univ: '경희대학교', type: '논술', title: '논술우수자', region: '서울', dept: '인문·사회·자연·공학', cutHum: 3.50, cutNat: 3.40, minText: '수능최저 적용', needsAct: false, note: '논술 고사 및 수능최저 충족 병행' },
+      { id: 'gachon_non', univ: '가천대학교', type: '논술', title: '약술형 논술', region: '경기·인천', dept: '경영·미디어·반도체·소프트웨어', cutHum: 4.50, cutNat: 4.40, minText: '수능최저 미적용', needsAct: false, note: '내신 부담 완화 및 단답·약술형 문항 대비' }
+    ];
+
+    var GPA_SUBJECTS = [
+      { key: 'kor', label: '국어 내신' },
+      { key: 'math', label: '수학 내신' },
+      { key: 'eng', label: '영어 내신' },
+      { key: 'socsci', label: '사탐/과탐 내신' }
+    ];
+
+    var state = {
+      track: 'hum',
+      gpa: { kor: 2, math: 2, eng: 2, socsci: 2 },
+      typeFilter: 'all',
+      portfolio: []
+    };
+
+    function renderGpaInputs() {
+      var grid = document.getElementById('grade-inputs-grid');
+      grid.innerHTML = '';
+      GPA_SUBJECTS.forEach(function(sub) {
+        var cur = state.gpa[sub.key];
+        var box = document.createElement('div');
+        box.className = 'rounded-2xl border border-slate-200 p-3.5 bg-slate-50/50 space-y-2.5';
+        var btns = '';
+        for (var g = 1; g <= 9; g++) {
+          var active = g === cur;
+          btns += '<button type="button" onclick="setGpa(\'' + sub.key + '\',' + g + ')" class="h-8 rounded-xl text-xs font-extrabold transition cursor-pointer ' +
+            (active ? 'bg-emerald-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-700 hover:bg-emerald-50') + '">' + g + '</button>';
+        }
+        box.innerHTML =
+          '<div class="flex items-center justify-between">' +
+            '<span class="text-xs sm:text-sm font-extrabold text-slate-800">' + sub.label + '</span>' +
+            '<span class="text-xs font-extrabold text-emerald-600">' + cur + '등급</span>' +
+          '</div>' +
+          '<div class="grid grid-cols-9 gap-1">' + btns + '</div>';
+        grid.appendChild(box);
+      });
+    }
+
+    function setGpa(key, val) {
+      state.gpa[key] = val;
+      renderGpaInputs();
+      recalculateAll();
+    }
+
+    function applyPreset(arr) {
+      state.gpa.kor = arr[0];
+      state.gpa.math = arr[1];
+      state.gpa.eng = arr[2];
+      state.gpa.socsci = arr[3];
+      renderGpaInputs();
+      recalculateAll();
+    }
+
+    function setTrack(t) {
+      state.track = t;
+      var humBtn = document.getElementById('track-hum');
+      var natBtn = document.getElementById('track-nat');
+      if (t === 'hum') {
+        humBtn.className = 'px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-600 text-white shadow-xs transition cursor-pointer';
+        natBtn.className = 'px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+        document.getElementById('track-badge').textContent = '인문계 기준';
+      } else {
+        natBtn.className = 'px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-600 text-white shadow-xs transition cursor-pointer';
+        humBtn.className = 'px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+        document.getElementById('track-badge').textContent = '자연계 기준';
+      }
+      recalculateAll();
+    }
+
+    function computeGpaAvg() {
+      var g = state.gpa;
+      return (g.kor + g.math + g.eng + g.socsci) / 4;
+    }
+
+    function evaluateProgram(p, gpaAvg) {
+      var cut = state.track === 'hum' ? p.cutHum : p.cutNat;
+      var minStatus = document.getElementById('min-status-select').value;
+      var actLevel = document.getElementById('activity-level-select').value;
+
+      var adjCut = cut;
+      if (p.type === '학종') {
+        if (actLevel === 'strong') adjCut += 0.25;
+        else if (actLevel === 'weak') adjCut -= 0.25;
+      }
+      if (p.minText.indexOf('수능최저 적용') !== -1 || p.minText.indexOf('수능최저 높음') !== -1) {
+        if (minStatus === 'met') adjCut += 0.15;
+        else if (minStatus === 'unmet') adjCut -= 0.45;
+      }
+
+      var diff = adjCut - gpaAvg;
+      var strategy = null;
+      if (diff >= 0.25) strategy = '안정';
+      else if (diff >= -0.15) strategy = '적정';
+      else if (diff >= -0.65) strategy = '상향·소신';
+      else strategy = '도전';
+
+      return { cut: adjCut, diff: diff, strategy: strategy };
+    }
+
+    function recalculateAll() {
+      var gpaAvg = computeGpaAvg();
+      document.getElementById('avg-gpa-display').textContent = gpaAvg.toFixed(2);
+
+      var minStatus = document.getElementById('min-status-select').value;
+      var actLevel = document.getElementById('activity-level-select').value;
+      var minLabel = minStatus === 'met' ? '최저 충족' : (minStatus === 'borderline' ? '최저 간당간당' : '최저 미충족');
+      var actLabel = actLevel === 'strong' ? '비교과 우수' : (actLevel === 'normal' ? '비교과 보통' : '교과/논술 위주');
+      document.getElementById('susi-note').textContent = minLabel + ' · ' + actLabel;
+
+      var reach = 0, fit = 0, safe = 0;
+      var gyo = 0, jong = 0, nonsul = 0;
+
+      SUSI_PROGRAMS.forEach(function(p) {
+        var ev = evaluateProgram(p, gpaAvg);
+        if (ev.strategy === '상향·소신') reach++;
+        if (ev.strategy === '적정') fit++;
+        if (ev.strategy === '안정') safe++;
+
+        if (ev.strategy !== '도전') {
+          if (p.type === '교과') gyo++;
+          if (p.type === '학종') jong++;
+          if (p.type === '논술') nonsul++;
+        }
+      });
+
+      document.getElementById('count-reach').textContent = reach + '건';
+      document.getElementById('count-fit').textContent = fit + '건';
+      document.getElementById('count-safe').textContent = safe + '건';
+      document.getElementById('count-gyo').textContent = gyo;
+      document.getElementById('count-jong').textContent = jong;
+      document.getElementById('count-nonsul').textContent = nonsul;
+
+      var trackLabel = state.track === 'hum' ? '인문계' : '자연계';
+      document.getElementById('portfolio-summary-line').textContent =
+        trackLabel + ' · 내신 ' + gpaAvg.toFixed(2) + '등급 (' + minLabel + ')';
+
+      renderPrograms();
+      renderPortfolio();
+    }
+
+    function setTypeFilter(t) {
+      state.typeFilter = t;
+      ['all', '교과', '학종', '논술'].forEach(function(k) {
+        var btn = document.getElementById('typ-' + k);
+        if (!btn) return;
+        btn.className = (k === t)
+          ? 'px-3.5 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold cursor-pointer'
+          : 'px-3.5 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold cursor-pointer';
+      });
+      renderPrograms();
+    }
+
+    function renderPrograms() {
+      var q = (document.getElementById('search-input').value || '').trim().toLowerCase();
+      var reg = document.getElementById('region-filter').value;
+      var stg = document.getElementById('strategy-filter').value;
+      var gpaAvg = computeGpaAvg();
+
+      var filtered = SUSI_PROGRAMS.map(function(p) {
+        return { p: p, ev: evaluateProgram(p, gpaAvg) };
+      }).filter(function(item) {
+        if (item.ev.strategy === '도전' && stg === 'all') return false;
+        if (state.typeFilter !== 'all' && item.p.type !== state.typeFilter) return false;
+        if (reg !== 'all' && item.p.region !== reg) return false;
+        if (stg !== 'all' && item.ev.strategy !== stg) return false;
+        if (q) {
+          var hay = (item.p.univ + ' ' + item.p.title + ' ' + item.p.type + ' ' + item.p.dept + ' ' + item.p.region).toLowerCase();
+          if (hay.indexOf(q) === -1) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('visible-prog-count').textContent = '총 ' + filtered.length + '개 전형';
+
+      var grid = document.getElementById('program-grid');
+      grid.innerHTML = '';
+
+      filtered.forEach(function(item) {
+        var p = item.p;
+        var ev = item.ev;
+        var inPort = state.portfolio.indexOf(p.id) !== -1;
+
+        var badgeColor = ev.strategy === '안정'
+          ? 'bg-emerald-50 text-emerald-700'
+          : (ev.strategy === '적정' ? 'bg-blue-50 text-blue-700' : 'bg-rose-50 text-rose-700');
+
+        var diffText = ev.diff >= 0
+          ? '+' + ev.diff.toFixed(2) + ' 여유'
+          : ev.diff.toFixed(2) + ' 부족';
+        var diffColor = ev.diff >= 0 ? 'text-emerald-600' : 'text-rose-600';
+
+        var card = document.createElement('div');
+        card.className = 'rounded-3xl bg-white border border-slate-200 p-5 shadow-xs flex flex-col justify-between gap-4';
+        card.innerHTML =
+          '<div class="space-y-2">' +
+            '<div class="flex items-center justify-between">' +
+              '<div class="flex items-center gap-1.5">' +
+                '<span class="px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold ' + badgeColor + '">' + ev.strategy + '</span>' +
+                '<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold">' + p.region + '</span>' +
+              '</div>' +
+              '<span class="px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-extrabold">' + p.type + ' · ' + p.title + '</span>' +
+            '</div>' +
+            '<h3 class="text-lg font-extrabold text-slate-900 pt-0.5">' + p.univ + '</h3>' +
+            '<p class="text-xs font-bold text-slate-600">' + p.dept + '</p>' +
+            '<p class="text-[11px] text-slate-500">' + p.minText + ' · ' + p.note + '</p>' +
+          '</div>' +
+          '<div class="flex items-center justify-between pt-3 border-t border-slate-100">' +
+            '<div class="text-xs font-extrabold">' +
+              '<span class="text-slate-500">실질 기준 </span>' +
+              '<span class="text-slate-900">' + ev.cut.toFixed(2) + '</span>' +
+              '<span class="mx-1.5 text-slate-300">|</span>' +
+              '<span class="' + diffColor + '">' + diffText + '</span>' +
+            '</div>' +
+            '<button type="button" onclick="togglePortfolio(\'' + p.id + '\')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ' +
+              (inPort ? 'bg-amber-400 text-slate-950' : 'bg-slate-900 hover:bg-slate-800 text-white') + '">' +
+              (inPort ? '★ 6장 담김' : '☆ 담기') +
+            '</button>' +
+          '</div>';
+        grid.appendChild(card);
+      });
+    }
+
+    function togglePortfolio(id) {
+      var idx = state.portfolio.indexOf(id);
+      if (idx !== -1) {
+        state.portfolio.splice(idx, 1);
+      } else {
+        if (state.portfolio.length >= 6) {
+          alert('수시 지원 카드는 최대 6장까지만 담을 수 있습니다.');
+          return;
+        }
+        state.portfolio.push(id);
+      }
+      renderPrograms();
+      renderPortfolio();
+    }
+
+    function clearPortfolio() {
+      state.portfolio = [];
+      renderPrograms();
+      renderPortfolio();
+    }
+
+    function renderPortfolio() {
+      document.getElementById('portfolio-count-badge').textContent = state.portfolio.length + ' / 6';
+      var list = document.getElementById('portfolio-list');
+
+      if (state.portfolio.length === 0) {
+        list.innerHTML =
+          '<div class="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 text-center space-y-1 my-4">' +
+            '<p class="text-xs font-bold text-slate-300">아직 담은 수시 카드가 없습니다.</p>' +
+            '<p class="text-[11px] text-slate-500">전형 카드의 [☆ 담기]를 눌러 수시 6장 조합을 만들어 보세요.</p>' +
+          '</div>';
+        return;
+      }
+
+      var gpaAvg = computeGpaAvg();
+      list.innerHTML = '';
+
+      state.portfolio.forEach(function(id, i) {
+        var p = SUSI_PROGRAMS.find(function(x) { return x.id === id; });
+        var ev = evaluateProgram(p, gpaAvg);
+        var row = document.createElement('div');
+        row.className = 'rounded-2xl bg-slate-800/90 border border-slate-700/80 px-3.5 py-2.5 flex items-center justify-between gap-2';
+        row.innerHTML =
+          '<div class="min-w-0">' +
+            '<div class="flex items-center gap-1.5">' +
+              '<span class="text-[11px] font-black text-emerald-400">' + (i + 1) + '장</span>' +
+              '<span class="text-xs font-extrabold text-white truncate">' + p.univ + '</span>' +
+              '<span class="text-[10px] font-bold text-amber-300">[' + p.type + '·' + ev.strategy + ']</span>' +
+            '</div>' +
+            '<p class="text-[11px] text-slate-400 truncate">' + p.title + ' · 기준 ' + ev.cut.toFixed(2) + '</p>' +
+          '</div>' +
+          '<button type="button" onclick="togglePortfolio(\'' + p.id + '\')" class="text-xs text-slate-400 hover:text-rose-400 font-bold cursor-pointer shrink-0">삭제</button>';
+        list.appendChild(row);
+      });
+    }
+
+    function copyPortfolioText() {
+      if (state.portfolio.length === 0) {
+        alert('먼저 전형 카드에서 [☆ 담기]로 대학을 담아주세요.');
+        return;
+      }
+      var gpaAvg = computeGpaAvg();
+      var lines = ['[수능애 수시 6장 지원 전략]', document.getElementById('portfolio-summary-line').textContent, ''];
+      state.portfolio.forEach(function(id, i) {
+        var p = SUSI_PROGRAMS.find(function(x) { return x.id === id; });
+        var ev = evaluateProgram(p, gpaAvg);
+        lines.push((i + 1) + '. ' + p.univ + ' (' + p.type + '·' + p.title + ' / ' + ev.strategy + ')');
+      });
+      var text = lines.join('\n');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function() {
+          alert('수시 6장 포트폴리오가 클립보드에 복사되었습니다.');
+        });
+      } else {
+        prompt('아래 내용을 복사해 사용하세요:', text);
+      }
+    }
+
+    renderGpaInputs();
+    recalculateAll();
+  </script>
+</body>
+</html>
