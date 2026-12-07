@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>수능애 수시 등급별 대학분석 · 수시 6장 전략 플래너</title>
+  <title>수능애 수시 등급별 대학분석 · 5등급제·9등급제 겸용</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <style>
@@ -19,6 +19,7 @@
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
+  <!-- 상단 헤더 -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3">
@@ -27,7 +28,7 @@
         </div>
         <div>
           <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">수시 등급별 대학분석</h1>
-          <p class="text-[11px] text-slate-500">소수점 내신(예: 2.34) 직접 입력 · 전형(교과/학종/논술) · 수능최저 반영</p>
+          <p class="text-[11px] text-slate-500">5등급제(고1·고2) · 9등급제(고3·N수) 전환 · 소수점 내신 · 수시 6장 플래너</p>
         </div>
       </div>
       <div class="flex items-center gap-2">
@@ -42,51 +43,56 @@
   </header>
 
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+    <!-- 내신 및 전형 조건 입력 -->
     <section class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-5 no-print">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2.5">
+          <!-- 5등급제 / 9등급제 전환 스위치 -->
+          <div class="inline-flex p-1 rounded-2xl bg-amber-50 border border-amber-200">
+            <button type="button" id="scale-5" onclick="setGradeScale(5)" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-amber-500 text-slate-950 shadow-xs transition cursor-pointer">5등급제 (고1·고2)</button>
+            <button type="button" id="scale-9" onclick="setGradeScale(9)" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold text-slate-700 hover:text-slate-950 transition cursor-pointer">9등급제 (고3·N수)</button>
+          </div>
+
+          <!-- 인문계 / 자연계 토글 -->
           <div class="inline-flex p-1 rounded-2xl bg-slate-100 border border-slate-200">
             <button type="button" id="track-hum" onclick="setTrack('hum')" class="px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-600 text-white shadow-xs transition cursor-pointer">인문계</button>
             <button type="button" id="track-nat" onclick="setTrack('nat')" class="px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold text-slate-600 hover:text-slate-900 transition cursor-pointer">자연계</button>
           </div>
-
-          <select id="min-status-select" onchange="recalculateAll()" class="rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:border-emerald-600">
-            <option value="met">수능최저 충족 가능 (기준)</option>
-            <option value="borderline">수능최저 아슬아슬/일부 충족</option>
-            <option value="unmet">수능최저 미충족 (최저 없는 전형 유리)</option>
-          </select>
-
-          <select id="activity-level-select" onchange="recalculateAll()" class="rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:border-emerald-600">
-            <option value="strong">비교과·세특 충실 (학종 경쟁력 양호)</option>
-            <option value="normal">비교과·세특 보통</option>
-            <option value="weak">교과 성적 위주 (교과·논술 중심)</option>
-          </select>
         </div>
 
-        <div class="flex flex-wrap items-center gap-1.5">
-          <span class="text-xs font-bold text-slate-400 mr-1">빠른 입력:</span>
-          <button type="button" onclick="applyPreset([1.25, 1.30, 1.20, 1.35])" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-bold text-slate-700 transition cursor-pointer">최상위(1.28)</button>
-          <button type="button" onclick="applyPreset([2.15, 2.35, 1.90, 2.20])" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-bold text-slate-700 transition cursor-pointer">상위권(2.15)</button>
-          <button type="button" onclick="applyPreset([3.10, 3.35, 2.85, 3.15])" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-bold text-slate-700 transition cursor-pointer">중상위(3.11)</button>
-          <button type="button" onclick="applyPreset([4.15, 4.40, 3.90, 4.20])" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-bold text-slate-700 transition cursor-pointer">중위권(4.16)</button>
-          <button type="button" onclick="applyPreset([5.25, 5.40, 4.95, 5.15])" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-bold text-slate-700 transition cursor-pointer">중하위(5.19)</button>
-        </div>
+        <!-- 빠른 입력 프리셋 (등급제에 따라 자동 변경) -->
+        <div id="preset-buttons-bar" class="flex flex-wrap items-center gap-1.5"></div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <select id="min-status-select" onchange="recalculateAll()" class="rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:border-emerald-600">
+          <option value="met">수능최저 충족 가능 (기준)</option>
+          <option value="borderline">수능최저 아슬아슬/일부 충족</option>
+          <option value="unmet">수능최저 미충족 (최저 없는 전형 유리)</option>
+        </select>
+
+        <select id="activity-level-select" onchange="recalculateAll()" class="rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:border-emerald-600">
+          <option value="strong">비교과·세특 충실 (학종 경쟁력 양호)</option>
+          <option value="normal">비교과·세특 보통</option>
+          <option value="weak">교과 성적 위주 (교과·논술 중심)</option>
+        </select>
       </div>
 
       <div id="gpa-inputs-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
     </section>
 
+    <!-- 요약 카드 5개 -->
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
       <div class="sm:col-span-2 lg:col-span-1 rounded-3xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white p-5 shadow-md flex flex-col justify-between">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-1">
           <span class="text-xs font-bold text-emerald-100">주요 교과 평균</span>
-          <span id="track-badge" class="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-extrabold">인문계 기준</span>
+          <span id="track-badge" class="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-extrabold">5등급제 · 인문</span>
         </div>
         <div class="my-2">
-          <span id="avg-gpa-display" class="text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums">2.15</span>
+          <span id="avg-gpa-display" class="text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums">1.45</span>
           <span class="text-sm font-bold ml-1">등급</span>
         </div>
-        <p id="susi-note" class="text-[11px] text-emerald-100 leading-snug">최저 충족 · 비교과 우수</p>
+        <p id="susi-note" class="text-[11px] text-emerald-100 leading-snug">5등급제(1.00~5.00) 기준 · 최저 충족</p>
       </div>
 
       <div class="rounded-3xl bg-white border border-slate-200 p-5 shadow-xs flex flex-col justify-between">
@@ -141,6 +147,7 @@
       </div>
     </section>
 
+    <!-- 하단 2열: 전형 목록 & 수시 6장 포트폴리오 -->
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <div class="lg:col-span-8 space-y-4 no-print">
         <div class="bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3.5">
@@ -175,6 +182,7 @@
         <div id="program-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
       </div>
 
+      <!-- 우측 수시 6장 포트폴리오 -->
       <aside class="lg:col-span-4 rounded-3xl bg-[#0F172A] text-white p-5 sm:p-6 shadow-xl sticky top-20 space-y-4">
         <div class="flex items-center justify-between">
           <div>
@@ -182,7 +190,7 @@
               <h2 class="text-base sm:text-lg font-extrabold">★ 수시 6장 포트폴리오</h2>
               <span id="portfolio-count-badge" class="px-2 py-0.5 rounded-full bg-emerald-400 text-slate-950 text-xs font-black">0 / 6</span>
             </div>
-            <p id="portfolio-summary-line" class="text-[11px] text-slate-400 mt-0.5">인문계 · 내신 2.15등급</p>
+            <p id="portfolio-summary-line" class="text-[11px] text-slate-400 mt-0.5">5등급제 · 인문계 · 내신 1.45등급</p>
           </div>
           <button type="button" onclick="clearPortfolio()" class="text-[11px] text-slate-400 hover:text-white underline cursor-pointer no-print">초기화</button>
         </div>
@@ -202,6 +210,7 @@
   </main>
 
   <script>
+    // 기준 컷은 9등급제 기준으로 저장하고, 5등급제 선택 시 비율 환산 함수로 자동 변환
     var SUSI_PROGRAMS = [
       { id: 'yonsei_jong', univ: '연세대학교', type: '학종', title: '활동우수형', region: '서울', dept: '경영·경제·언론홍보·컴공', cutHum: 1.55, cutNat: 1.50, minText: '수능최저 미적용(서류+면접)', note: '학생부 서류 충실도 및 면접 핵심' },
       { id: 'korea_jong', univ: '고려대학교', type: '학종', title: '학업우수형', region: '서울', dept: '경영·정경·전기전자·컴퓨터', cutHum: 1.65, cutNat: 1.60, minText: '수능최저 적용(영역별 합 기준)', note: '학업역량·계열적합성 및 수능최저 병행' },
@@ -235,22 +244,79 @@
     ];
 
     var state = {
+      gradeScale: 5, // 5 (5등급제: 1.00~5.00) | 9 (9등급제: 1.00~9.00)
       track: 'hum',
-      gpa: { kor: 2.15, math: 2.35, eng: 1.90, socsci: 2.20 },
+      gpa: { kor: 1.40, math: 1.55, eng: 1.30, socsci: 1.55 },
       typeFilter: 'all',
       portfolio: []
     };
 
+    // 9등급제 커트라인을 5등급제 비율 기준 컷으로 환산
+    function mapCutToScale(cut9) {
+      if (state.gradeScale === 9) return cut9;
+      // 9등급제 1.0 -> 5등급제 1.00 / 9등급제 2.5 -> 5등급제 1.65 / 9등급제 4.5 -> 5등급제 2.60 / 9등급제 9.0 -> 5.00
+      if (cut9 <= 2.5) return 1.00 + (cut9 - 1.0) * 0.43;
+      if (cut9 <= 4.5) return 1.645 + (cut9 - 2.5) * 0.48;
+      return Math.min(5.00, 2.605 + (cut9 - 4.5) * 0.53);
+    }
+
     function clampGpa(val) {
       var n = parseFloat(val);
-      if (isNaN(n)) return 2.50;
+      var maxG = state.gradeScale === 5 ? 5.00 : 9.00;
+      if (isNaN(n)) return state.gradeScale === 5 ? 1.80 : 2.50;
       if (n < 1.00) n = 1.00;
-      if (n > 9.00) n = 9.00;
+      if (n > maxG) n = maxG;
       return Math.round(n * 100) / 100;
+    }
+
+    function setGradeScale(scale) {
+      if (state.gradeScale === scale) return;
+      state.gradeScale = scale;
+
+      var s5 = document.getElementById('scale-5');
+      var s9 = document.getElementById('scale-9');
+      if (scale === 5) {
+        s5.className = 'px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-amber-500 text-slate-950 shadow-xs transition cursor-pointer';
+        s9.className = 'px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold text-slate-700 hover:text-slate-950 transition cursor-pointer';
+        state.gpa = { kor: 1.40, math: 1.55, eng: 1.30, socsci: 1.55 };
+      } else {
+        s9.className = 'px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-amber-500 text-slate-950 shadow-xs transition cursor-pointer';
+        s5.className = 'px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold text-slate-700 hover:text-slate-950 transition cursor-pointer';
+        state.gpa = { kor: 2.15, math: 2.35, eng: 1.90, socsci: 2.20 };
+      }
+      renderPresets();
+      renderGpaInputs();
+      recalculateAll();
+    }
+
+    function renderPresets() {
+      var bar = document.getElementById('preset-buttons-bar');
+      var presets = state.gradeScale === 5
+        ? [
+            { label: '최상위(1.10)', vals: [1.05, 1.15, 1.05, 1.15] },
+            { label: '상위권(1.45)', vals: [1.40, 1.55, 1.30, 1.55] },
+            { label: '중상위(1.95)', vals: [1.90, 2.05, 1.85, 2.00] },
+            { label: '중위권(2.50)', vals: [2.45, 2.60, 2.40, 2.55] },
+            { label: '중하위(3.20)', vals: [3.15, 3.30, 3.10, 3.25] }
+          ]
+        : [
+            { label: '최상위(1.28)', vals: [1.25, 1.30, 1.20, 1.35] },
+            { label: '상위권(2.15)', vals: [2.15, 2.35, 1.90, 2.20] },
+            { label: '중상위(3.11)', vals: [3.10, 3.35, 2.85, 3.15] },
+            { label: '중위권(4.16)', vals: [4.15, 4.40, 3.90, 4.20] },
+            { label: '중하위(5.19)', vals: [5.25, 5.40, 4.95, 5.15] }
+          ];
+
+      var html = '<span class="text-xs font-bold text-slate-400 mr-1">빠른 입력:</span>';
+      presets.forEach(function(p) {
+        html += '<button type="button" onclick="applyPreset([' + p.vals.join(',') + '])" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-bold text-slate-700 transition cursor-pointer">' + p.label + '</button>';
+      });
+      bar.innerHTML = html;
     }
 
     function renderGpaInputs() {
       var grid = document.getElementById('gpa-inputs-grid');
+      var maxG = state.gradeScale === 5 ? '5.00' : '9.00';
       grid.innerHTML = '';
       GPA_SUBJECTS.forEach(function(sub) {
         var cur = state.gpa[sub.key];
@@ -259,11 +325,11 @@
         box.innerHTML =
           '<div class="flex items-center justify-between">' +
             '<span class="text-xs sm:text-sm font-extrabold text-slate-800">' + sub.label + '</span>' +
-            '<span class="text-xs font-extrabold text-emerald-600">' + cur.toFixed(2) + '등급</span>' +
+            '<span class="text-xs font-extrabold text-emerald-600">' + cur.toFixed(2) + ' / ' + maxG + '</span>' +
           '</div>' +
           '<div class="flex items-center gap-1.5">' +
             '<button type="button" onclick="stepGpa(\'' + sub.key + '\', -0.10)" class="px-2 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-emerald-50 text-[11px] font-extrabold text-slate-700 cursor-pointer">-0.1</button>' +
-            '<input type="number" step="0.01" min="1.00" max="9.00" value="' + cur.toFixed(2) + '" onchange="setGpaDirect(\'' + sub.key + '\', this.value)" class="w-full rounded-xl border-2 border-slate-200 focus:border-emerald-600 focus:outline-none bg-white px-2.5 py-1.5 text-center text-sm font-extrabold text-slate-900 tabular-nums" />' +
+            '<input type="number" step="0.01" min="1.00" max="' + maxG + '" value="' + cur.toFixed(2) + '" onchange="setGpaDirect(\'' + sub.key + '\', this.value)" class="w-full rounded-xl border-2 border-slate-200 focus:border-emerald-600 focus:outline-none bg-white px-2.5 py-1.5 text-center text-sm font-extrabold text-slate-900 tabular-nums" />' +
             '<button type="button" onclick="stepGpa(\'' + sub.key + '\', 0.10)" class="px-2 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-emerald-50 text-[11px] font-extrabold text-slate-700 cursor-pointer">+0.1</button>' +
           '</div>' +
           '<div class="grid grid-cols-2 gap-1.5">' +
@@ -302,11 +368,9 @@
       if (t === 'hum') {
         humBtn.className = 'px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-600 text-white shadow-xs transition cursor-pointer';
         natBtn.className = 'px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold text-slate-600 hover:text-slate-900 transition cursor-pointer';
-        document.getElementById('track-badge').textContent = '인문계 기준';
       } else {
         natBtn.className = 'px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-600 text-white shadow-xs transition cursor-pointer';
         humBtn.className = 'px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold text-slate-600 hover:text-slate-900 transition cursor-pointer';
-        document.getElementById('track-badge').textContent = '자연계 기준';
       }
       recalculateAll();
     }
@@ -317,25 +381,31 @@
     }
 
     function evaluateProgram(p, gpaAvg) {
-      var cut = state.track === 'hum' ? p.cutHum : p.cutNat;
+      var rawCut = state.track === 'hum' ? p.cutHum : p.cutNat;
+      var cut = mapCutToScale(rawCut);
       var minStatus = document.getElementById('min-status-select').value;
       var actLevel = document.getElementById('activity-level-select').value;
+      var factor = state.gradeScale === 5 ? 0.50 : 1.00;
 
       var adjCut = cut;
       if (p.type === '학종') {
-        if (actLevel === 'strong') adjCut += 0.25;
-        else if (actLevel === 'weak') adjCut -= 0.25;
+        if (actLevel === 'strong') adjCut += 0.25 * factor;
+        else if (actLevel === 'weak') adjCut -= 0.25 * factor;
       }
       if (p.minText.indexOf('수능최저 적용') !== -1 || p.minText.indexOf('수능최저 높음') !== -1) {
-        if (minStatus === 'met') adjCut += 0.15;
-        else if (minStatus === 'unmet') adjCut -= 0.45;
+        if (minStatus === 'met') adjCut += 0.15 * factor;
+        else if (minStatus === 'unmet') adjCut -= 0.45 * factor;
       }
 
       var diff = adjCut - gpaAvg;
+      var safeTh = 0.25 * factor;
+      var fitTh = -0.15 * factor;
+      var reachTh = -0.65 * factor;
+
       var strategy = null;
-      if (diff >= 0.25) strategy = '안정';
-      else if (diff >= -0.15) strategy = '적정';
-      else if (diff >= -0.65) strategy = '상향·소신';
+      if (diff >= safeTh) strategy = '안정';
+      else if (diff >= fitTh) strategy = '적정';
+      else if (diff >= reachTh) strategy = '상향·소신';
       else strategy = '도전';
 
       return { cut: adjCut, diff: diff, strategy: strategy };
@@ -345,11 +415,15 @@
       var gpaAvg = computeGpaAvg();
       document.getElementById('avg-gpa-display').textContent = gpaAvg.toFixed(2);
 
+      var scaleText = state.gradeScale === 5 ? '5등급제' : '9등급제';
+      var trackText = state.track === 'hum' ? '인문' : '자연';
+      document.getElementById('track-badge').textContent = scaleText + ' · ' + trackText;
+
       var minStatus = document.getElementById('min-status-select').value;
       var actLevel = document.getElementById('activity-level-select').value;
       var minLabel = minStatus === 'met' ? '최저 충족' : (minStatus === 'borderline' ? '최저 간당간당' : '최저 미충족');
       var actLabel = actLevel === 'strong' ? '비교과 우수' : (actLevel === 'normal' ? '비교과 보통' : '교과/논술 위주');
-      document.getElementById('susi-note').textContent = minLabel + ' · ' + actLabel;
+      document.getElementById('susi-note').textContent = scaleText + '(1.00~' + state.gradeScale + '.00) · ' + minLabel;
 
       var reach = 0, fit = 0, safe = 0;
       var gyo = 0, jong = 0, nonsul = 0;
@@ -374,9 +448,9 @@
       document.getElementById('count-jong').textContent = jong;
       document.getElementById('count-nonsul').textContent = nonsul;
 
-      var trackLabel = state.track === 'hum' ? '인문계' : '자연계';
+      var trackFull = state.track === 'hum' ? '인문계' : '자연계';
       document.getElementById('portfolio-summary-line').textContent =
-        trackLabel + ' · 내신 ' + gpaAvg.toFixed(2) + '등급 (' + minLabel + ')';
+        scaleText + ' · ' + trackFull + ' · 내신 ' + gpaAvg.toFixed(2) + '등급 (' + actLabel + ')';
 
       renderPrograms();
       renderPortfolio();
@@ -450,7 +524,7 @@
           '</div>' +
           '<div class="flex items-center justify-between pt-3 border-t border-slate-100">' +
             '<div class="text-xs font-extrabold">' +
-              '<span class="text-slate-500">실질 기준 </span>' +
+              '<span class="text-slate-500">실질 기준(' + state.gradeScale + '등급제) </span>' +
               '<span class="text-slate-900">' + ev.cut.toFixed(2) + '</span>' +
               '<span class="mx-1.5 text-slate-300">|</span>' +
               '<span class="' + diffColor + '">' + diffText + '</span>' +
@@ -542,6 +616,7 @@
       }
     }
 
+    renderPresets();
     renderGpaInputs();
     recalculateAll();
   </script>
