@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>수능애 수시 분석기 · 전국 대학 조회 + 최근 3년 입시경향·반영기준 분석</title>
+  <title>수능애 수시 분석기 · 내신 0 세팅 + 사탐/과탐 분리 & 과목 목록 펼침 선택</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <style>
@@ -28,7 +28,7 @@
         </div>
         <div>
           <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">수시 성적 판정 · 학과별 전국 대학 &amp; 3개년 입시경향 분석기</h1>
-          <p class="text-[11px] text-slate-500">① 내 내신 기준 판정 + ② 내신 무관 학과 검색 + ③ 대학별 최근 3년 경향·반영기준 분석</p>
+          <p class="text-[11px] text-slate-500">① 내신 0.00 세팅 &amp; 사탐·과탐 분리 과목 선택 + ② 내신 무관 학과 검색 + ③ 3개년 경향·반영기준</p>
         </div>
       </div>
       <div class="flex items-center gap-2">
@@ -43,24 +43,28 @@
   </header>
 
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-    <!-- ==================== 1. 내 내신 점수 입력 ==================== -->
+    <!-- ==================== 1. 내 내신 점수 입력 (전 과목 0 세팅 + 사탐/과탐 분리 + 과목 펼침 선택) ==================== -->
     <section class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4 no-print">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2.5">
-          <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-extrabold">1. 내 내신 점수 입력(내 성적 판정용)</span>
+          <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-extrabold">1. 내 내신 점수 입력 (과목별 선택 &amp; 점수 입력)</span>
           <div class="inline-flex p-1 rounded-2xl bg-amber-50 border border-amber-200">
             <button type="button" id="scale-5" onclick="setGradeScale(5)" class="px-3 py-1 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950 shadow-xs transition cursor-pointer">5등급제</button>
             <button type="button" id="scale-9" onclick="setGradeScale(9)" class="px-3 py-1 rounded-xl text-xs font-extrabold text-slate-700 hover:text-slate-950 transition cursor-pointer">9등급제</button>
           </div>
+          <button type="button" onclick="resetAllGpaToZero()" class="px-3 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold transition cursor-pointer">
+            전 과목 0 초기화
+          </button>
         </div>
         <div class="text-right">
-          <span class="text-xs font-bold text-slate-500">내 입력 평균: </span>
-          <span id="avg-gpa-display" class="text-lg font-black text-emerald-600 tabular-nums">2.30</span>
+          <span class="text-xs font-bold text-slate-500">입력 과목 평균: </span>
+          <span id="avg-gpa-display" class="text-lg font-black text-emerald-600 tabular-nums">0.00</span>
           <span class="text-xs font-bold text-slate-700">등급</span>
+          <span id="active-sub-count" class="ml-2 text-[11px] font-bold text-slate-400">(입력 0과목)</span>
         </div>
       </div>
 
-      <div id="gpa-inputs-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+      <div id="gpa-inputs-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 items-start"></div>
     </section>
 
     <!-- ==================== 2. [내신 무관] 학과명 단독 검색 ==================== -->
@@ -118,7 +122,7 @@
               <h2 class="text-base sm:text-lg font-extrabold">★ 수시 6장 포트폴리오</h2>
               <span id="portfolio-count-badge" class="px-2 py-0.5 rounded-full bg-emerald-400 text-slate-950 text-xs font-black">0 / 6</span>
             </div>
-            <p id="portfolio-summary-line" class="text-[11px] text-slate-400 mt-0.5">내 입력 내신 2.30등급 기준 판정</p>
+            <p id="portfolio-summary-line" class="text-[11px] text-slate-400 mt-0.5">5등급제 · 내신 0.00등급(미입력)</p>
           </div>
           <button type="button" onclick="clearPortfolio()" class="text-[11px] text-slate-400 hover:text-white underline cursor-pointer no-print">초기화</button>
         </div>
@@ -205,16 +209,46 @@
       { univ: '제주대학교', region: '강원·제주', city: '제주 제주시', base9: 3.25, tags: ['all','med','nur','edu','eng','biz'], polName: '', criteria: '제주 소재 거점국립대 교과·종합·지역인재 전형 기준 확인', trend3y: '최근 3개년 지역인재·전형별 합격선 흐름 확인' }
     ];
 
-    var GPA_SUBJECTS = [
-      { key: 'kor', label: '국어 내신' },
-      { key: 'math', label: '수학 내신' },
-      { key: 'eng', label: '영어 내신' },
-      { key: 'socsci', label: '사탐/과탐 내신' }
+    // 과목별 세부 과목 목록 (사탐·과탐 별도 분리, 누르면 밑으로 펼쳐서 선택)
+    var GPA_CARDS = [
+      {
+        key: 'kor',
+        title: '국어 내신',
+        defaultSub: '국어 과목 선택',
+        options: ['공통국어', '화법과 작문', '언어와 매체', '독서', '문학']
+      },
+      {
+        key: 'math',
+        title: '수학 내신',
+        defaultSub: '수학 과목 선택',
+        options: ['공통수학', '수학Ⅰ', '수학Ⅱ', '확률과 통계', '미적분', '기하']
+      },
+      {
+        key: 'eng',
+        title: '영어 내신',
+        defaultSub: '영어 과목 선택',
+        options: ['공통영어', '영어Ⅰ', '영어Ⅱ', '영어 독해와 작문', '실용영어']
+      },
+      {
+        key: 'satan',
+        title: '사탐 내신',
+        defaultSub: '사탐 과목 선택',
+        options: ['생활과 윤리', '윤리와 사상', '한국지리', '세계지리', '동아시아사', '세계사', '경제', '정치와 법', '사회·문화']
+      },
+      {
+        key: 'gwatan',
+        title: '과탐 내신',
+        defaultSub: '과탐 과목 선택',
+        options: ['통합과학', '물리학Ⅰ', '화학Ⅰ', '생명과학Ⅰ', '지구과학Ⅰ', '물리학Ⅱ', '화학Ⅱ', '생명과학Ⅱ', '지구과학Ⅱ']
+      }
     ];
 
+    // 첫 화면 전 과목 0 세팅
     var state = {
       gradeScale: 5,
-      gpa: { kor: 2.30, math: 2.30, eng: 2.30, socsci: 2.30 },
+      gpa: { kor: 0, math: 0, eng: 0, satan: 0, gwatan: 0 },
+      selectedSub: { kor: '', math: '', eng: '', satan: '', gwatan: '' },
+      openDropdownKey: null,
       portfolio: [],
       expandedAnalysisId: null
     };
@@ -227,13 +261,22 @@
       return Math.min(5.00, 2.605 + (cut9 - 4.5) * 0.53);
     }
 
+    // 0.00 허용 (미입력 상태), 입력 시 1.00 ~ 최대등급 범위로 보정
     function clampGpa(val) {
       var n = parseFloat(val);
+      if (isNaN(n) || n <= 0) return 0;
       var maxG = state.gradeScale === 5 ? 5.00 : 9.00;
-      if (isNaN(n)) return 2.30;
       if (n < 1.00) n = 1.00;
       if (n > maxG) n = maxG;
       return Math.round(n * 100) / 100;
+    }
+
+    function resetAllGpaToZero() {
+      state.gpa = { kor: 0, math: 0, eng: 0, satan: 0, gwatan: 0 };
+      state.openDropdownKey = null;
+      renderGpaInputs();
+      updateGpaDisplayAndPortfolio();
+      renderFreeMajorSearch();
     }
 
     function setGradeScale(scale) {
@@ -244,34 +287,73 @@
       if (scale === 5) {
         s5.className = 'px-3 py-1 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950 shadow-xs transition cursor-pointer';
         s9.className = 'px-3 py-1 rounded-xl text-xs font-extrabold text-slate-700 hover:text-slate-950 transition cursor-pointer';
-        state.gpa = { kor: 2.30, math: 2.30, eng: 2.30, socsci: 2.30 };
       } else {
         s9.className = 'px-3 py-1 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950 shadow-xs transition cursor-pointer';
         s5.className = 'px-3 py-1 rounded-xl text-xs font-extrabold text-slate-700 hover:text-slate-950 transition cursor-pointer';
-        state.gpa = { kor: 2.50, math: 2.50, eng: 2.50, socsci: 2.50 };
       }
+      // 스케일 변경 시 기존 0 초과 점수가 최대등급 초과하면 클램프
+      var maxG = state.gradeScale === 5 ? 5.00 : 9.00;
+      Object.keys(state.gpa).forEach(function(k) {
+        if (state.gpa[k] > maxG) state.gpa[k] = maxG;
+      });
       renderGpaInputs();
       updateGpaDisplayAndPortfolio();
       renderFreeMajorSearch();
+    }
+
+    function toggleSubDropdown(key) {
+      state.openDropdownKey = (state.openDropdownKey === key) ? null : key;
+      renderGpaInputs();
+    }
+
+    function chooseSubject(key, subName) {
+      state.selectedSub[key] = subName;
+      state.openDropdownKey = null;
+      renderGpaInputs();
     }
 
     function renderGpaInputs() {
       var grid = document.getElementById('gpa-inputs-grid');
       var maxG = state.gradeScale === 5 ? '5.00' : '9.00';
       grid.innerHTML = '';
-      GPA_SUBJECTS.forEach(function(sub) {
-        var cur = state.gpa[sub.key];
+
+      GPA_CARDS.forEach(function(cardCfg) {
+        var curVal = state.gpa[cardCfg.key] || 0;
+        var chosen = state.selectedSub[cardCfg.key] || cardCfg.defaultSub;
+        var isOpen = state.openDropdownKey === cardCfg.key;
+
         var box = document.createElement('div');
-        box.className = 'rounded-2xl border border-slate-200 p-3 bg-slate-50/60 space-y-2';
+        box.className = 'rounded-2xl border border-slate-200 p-3 bg-slate-50/70 space-y-2';
+
+        var optionsHtml = '';
+        if (isOpen) {
+          optionsHtml += '<div class="rounded-xl border border-indigo-200 bg-white p-1.5 space-y-1 max-h-48 overflow-y-auto shadow-xs">';
+          cardCfg.options.forEach(function(opt) {
+            var active = state.selectedSub[cardCfg.key] === opt;
+            var safeOpt = opt.replace(/'/g, "\\'");
+            optionsHtml +=
+              '<button type="button" onclick="chooseSubject(\'' + cardCfg.key + '\', \'' + safeOpt + '\')" class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ' +
+                (active ? 'bg-indigo-600 text-white' : 'text-slate-700 hover:bg-indigo-50 hover:text-indigo-700') + '">' +
+                opt +
+              '</button>';
+          });
+          optionsHtml += '</div>';
+        }
+
         box.innerHTML =
           '<div class="flex items-center justify-between">' +
-            '<span class="text-xs font-extrabold text-slate-800">' + sub.label + '</span>' +
-            '<span class="text-xs font-extrabold text-emerald-600">' + cur.toFixed(2) + ' / ' + maxG + '</span>' +
+            '<span class="text-xs font-extrabold text-slate-900">' + cardCfg.title + '</span>' +
+            '<span class="text-[11px] font-extrabold text-emerald-600">' + curVal.toFixed(2) + ' / ' + maxG + '</span>' +
           '</div>' +
-          '<div class="flex items-center gap-1.5">' +
-            '<button type="button" onclick="stepGpa(\'' + sub.key + '\', -0.10)" class="px-2 py-1 rounded-xl bg-white border border-slate-200 hover:bg-emerald-50 text-[11px] font-extrabold text-slate-700 cursor-pointer">-0.1</button>' +
-            '<input type="number" step="0.01" min="1.00" max="' + maxG + '" value="' + cur.toFixed(2) + '" onchange="setGpaDirect(\'' + sub.key + '\', this.value)" class="w-full rounded-xl border-2 border-slate-200 focus:border-emerald-600 focus:outline-none bg-white px-2 py-1 text-center text-sm font-extrabold text-slate-900 tabular-nums" />' +
-            '<button type="button" onclick="stepGpa(\'' + sub.key + '\', 0.10)" class="px-2 py-1 rounded-xl bg-white border border-slate-200 hover:bg-emerald-50 text-[11px] font-extrabold text-slate-700 cursor-pointer">+0.1</button>' +
+          '<button type="button" onclick="toggleSubDropdown(\'' + cardCfg.key + '\')" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-300 text-xs font-bold text-slate-700 transition cursor-pointer">' +
+            '<span class="truncate">' + chosen + '</span>' +
+            '<span class="text-[10px] text-slate-400 ml-1">' + (isOpen ? '▴ 닫기' : '▾ 선택') + '</span>' +
+          '</button>' +
+          optionsHtml +
+          '<div class="flex items-center gap-1">' +
+            '<button type="button" onclick="stepGpa(\'' + cardCfg.key + '\', -0.10)" class="px-2 py-1 rounded-xl bg-white border border-slate-200 hover:bg-emerald-50 text-[11px] font-extrabold text-slate-700 cursor-pointer">-0.1</button>' +
+            '<input type="number" step="0.01" min="0" max="' + maxG + '" value="' + curVal.toFixed(2) + '" onchange="setGpaDirect(\'' + cardCfg.key + '\', this.value)" class="w-full rounded-xl border-2 border-slate-200 focus:border-emerald-600 focus:outline-none bg-white px-1.5 py-1 text-center text-sm font-extrabold text-slate-900 tabular-nums" />' +
+            '<button type="button" onclick="stepGpa(\'' + cardCfg.key + '\', 0.10)" class="px-2 py-1 rounded-xl bg-white border border-slate-200 hover:bg-emerald-50 text-[11px] font-extrabold text-slate-700 cursor-pointer">+0.1</button>' +
           '</div>';
         grid.appendChild(box);
       });
@@ -285,22 +367,37 @@
     }
 
     function stepGpa(key, delta) {
-      state.gpa[key] = clampGpa(state.gpa[key] + delta);
+      var cur = state.gpa[key] || 0;
+      if (cur === 0 && delta > 0) {
+        state.gpa[key] = 1.00;
+      } else {
+        state.gpa[key] = clampGpa(cur + delta);
+      }
       renderGpaInputs();
       updateGpaDisplayAndPortfolio();
       renderFreeMajorSearch();
     }
 
-    function computeGpaAvg() {
-      var g = state.gpa;
-      return (g.kor + g.math + g.eng + g.socsci) / 4;
+    // 0보다 큰 입력 과목들의 평균 계산 (모두 0이면 0 반환)
+    function computeGpaStats() {
+      var sum = 0;
+      var cnt = 0;
+      Object.keys(state.gpa).forEach(function(k) {
+        var v = state.gpa[k];
+        if (v > 0) {
+          sum += v;
+          cnt += 1;
+        }
+      });
+      return { avg: cnt > 0 ? (sum / cnt) : 0, count: cnt };
     }
 
     function updateGpaDisplayAndPortfolio() {
-      var avg = computeGpaAvg();
-      document.getElementById('avg-gpa-display').textContent = avg.toFixed(2);
+      var st = computeGpaStats();
+      document.getElementById('avg-gpa-display').textContent = st.avg.toFixed(2);
+      document.getElementById('active-sub-count').textContent = '(입력 ' + st.count + '과목)';
       document.getElementById('portfolio-summary-line').textContent =
-        state.gradeScale + '등급제 · 내 입력 내신 ' + avg.toFixed(2) + '등급 기준 판정';
+        state.gradeScale + '등급제 · ' + (st.count > 0 ? ('내 입력 내신 ' + st.avg.toFixed(2) + '등급 기준') : '내신 0.00(미입력)');
       renderPortfolio();
     }
 
@@ -442,12 +539,17 @@
       };
     }
 
-    function buildAnalysisSummary(it, myAvg) {
-      var curCut = state.gradeScale === 5 ? it.cut5 : it.cut9;
-      var gap = curCut - myAvg;
-      var gapText = gap >= 0
-        ? ('내 평균(' + myAvg.toFixed(2) + ')보다 예상 컷이 ' + gap.toFixed(2) + '등급 여유가 있습니다.')
-        : ('내 평균(' + myAvg.toFixed(2) + ')보다 예상 컷이 ' + Math.abs(gap).toFixed(2) + '등급 높습니다.');
+    function buildAnalysisSummary(it, stats) {
+      var gapText;
+      if (stats.count === 0 || stats.avg <= 0) {
+        gapText = '현재 1번 내신 점수가 0.00(미입력) 상태입니다. 위에서 점수를 입력하면 내 성적과의 차이가 자동 계산됩니다.';
+      } else {
+        var curCut = state.gradeScale === 5 ? it.cut5 : it.cut9;
+        var gap = curCut - stats.avg;
+        gapText = gap >= 0
+          ? ('내 입력 평균(' + stats.avg.toFixed(2) + ')보다 예상 컷이 ' + gap.toFixed(2) + '등급 여유가 있습니다.')
+          : ('내 입력 평균(' + stats.avg.toFixed(2) + ')보다 예상 컷이 ' + Math.abs(gap).toFixed(2) + '등급 높습니다.');
+      }
 
       return '• 3개년 추이 종합: ' + it.trend3y + '.\n' +
              '• 내 성적 대비 분석: ' + gapText + ' (5등급제 ' + it.cut5.toFixed(2) + ' / 9등급제 ' + it.cut9.toFixed(2) + ' 기준)\n' +
@@ -458,7 +560,7 @@
       var rawKw = (document.getElementById('free-major-input').value || '').trim();
       var regF = document.getElementById('free-region-filter').value;
       var prof = buildMajorProfile(rawKw);
-      var myAvg = computeGpaAvg();
+      var stats = computeGpaStats();
 
       var btnEl = document.getElementById('free-search-btn');
       if (btnEl) {
@@ -476,9 +578,12 @@
         var cut5 = toCut5(cut9);
         var majorName = (prof.tag === 'pol') ? (u.polName || rawKw) : (rawKw || '주요 모집단위');
 
-        var curCut = state.gradeScale === 5 ? cut5 : cut9;
-        var diff = curCut - myAvg;
-        var myStatus = diff >= 0.25 ? '내 성적 기준 안정' : (diff >= -0.15 ? '내 성적 기준 적정' : (diff >= -0.65 ? '내 성적 기준 상향' : '내 성적 기준 도전'));
+        var myStatus = '내신 0.00(참고용)';
+        if (stats.count > 0 && stats.avg > 0) {
+          var curCut = state.gradeScale === 5 ? cut5 : cut9;
+          var diff = curCut - stats.avg;
+          myStatus = diff >= 0.25 ? '내 성적 기준 안정' : (diff >= -0.15 ? '내 성적 기준 적정' : (diff >= -0.65 ? '내 성적 기준 상향' : '내 성적 기준 도전'));
+        }
 
         return {
           id: 'fm_' + i + '_' + majorName,
@@ -550,14 +655,13 @@
               '<p class="text-slate-800 leading-relaxed">' + it.setek + '</p>' +
             '</div>' +
           '</div>' +
-          // 대학 카드 하단: 최근 3년 입시결과 경향 & 반영 기준
           '<div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-1.5 text-xs">' +
             '<p class="font-extrabold text-slate-900">최근 3년 입시결과 경향 및 반영 기준</p>' +
             '<p class="text-slate-700 leading-relaxed"><span class="font-bold text-slate-900">• 3개년 경향:</span> ' + it.trend3y + '</p>' +
             '<p class="text-slate-700 leading-relaxed"><span class="font-bold text-slate-900">• 반영 기준:</span> ' + it.criteria + '</p>' +
             (isExpanded
               ? '<div class="mt-2 pt-2 border-t border-slate-200 bg-white rounded-xl p-3 text-slate-800 whitespace-pre-line leading-relaxed font-medium">' +
-                  buildAnalysisSummary(it, myAvg) +
+                  buildAnalysisSummary(it, stats) +
                 '</div>'
               : '') +
           '</div>';
