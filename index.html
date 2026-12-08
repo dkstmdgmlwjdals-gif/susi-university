@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>수능애 · 수시 등급별 대학분석 &amp; 수시 6장 포트폴리오</title>
+  <title>수능애 수시 분석기 · 내신 0 세팅 + 사탐/과탐 분리 & 과목 목록 펼침 선택</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <style>
@@ -27,502 +27,729 @@
           수시
         </div>
         <div>
-          <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">수능애 수시 등급별 대학분석기</h1>
-          <p class="text-[11px] text-slate-500">소수점 내신 등급별 지원 가능 대학 · 수시 6장 지원 포트폴리오 · 하단 AI 심층 컨설팅</p>
+          <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">수시 성적 판정 · 학과별 전국 대학 &amp; 3개년 입시경향 분석기</h1>
+          <p class="text-[11px] text-slate-500">① 내신 0.00 세팅 &amp; 사탐·과탐 분리 과목 선택 + ② 내신 무관 학과 검색 + ③ 3개년 경향·반영기준</p>
         </div>
       </div>
-
-      <div class="flex flex-wrap items-center gap-2">
-        <button type="button" onclick="openApiKeyModal()" id="api-status-btn" class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-extrabold transition cursor-pointer">
-          ⚙️ AI API 키 설정 (기본모드)
-        </button>
+      <div class="flex items-center gap-2">
         <a href="https://go-university.vercel.app/" class="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-extrabold transition">
           정시 분석기
         </a>
-        <a href="https://hakjong-guide.vercel.app/" class="px-3 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-extrabold transition">
-          학종·세특
-        </a>
         <a href="https://jymain.vercel.app/" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold transition">
-          ← 통합 포털로
+          ← 통합 포털
         </a>
       </div>
     </div>
   </header>
 
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-    <!-- ==================== 1. 원래 수시 내신·조건 입력 창 ==================== -->
+    <!-- ==================== 1. 내 내신 점수 입력 (전 과목 0 세팅 + 사탐/과탐 분리 + 과목 펼침 선택) ==================== -->
     <section class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4 no-print">
-      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-        <div>
-          <span class="px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-extrabold">학생부 성적 &amp; 지원 조건</span>
-          <h2 class="text-base sm:text-lg font-black text-slate-900 mt-1">평균 내신 등급 및 전형 조건 입력</h2>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-extrabold">1. 내 내신 점수 입력 (과목별 선택 &amp; 점수 입력)</span>
+          <div class="inline-flex p-1 rounded-2xl bg-amber-50 border border-amber-200">
+            <button type="button" id="scale-5" onclick="setGradeScale(5)" class="px-3 py-1 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950 shadow-xs transition cursor-pointer">5등급제</button>
+            <button type="button" id="scale-9" onclick="setGradeScale(9)" class="px-3 py-1 rounded-xl text-xs font-extrabold text-slate-700 hover:text-slate-950 transition cursor-pointer">9등급제</button>
+          </div>
+          <button type="button" onclick="resetAllGpaToZero()" class="px-3 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold transition cursor-pointer">
+            전 과목 0 초기화
+          </button>
         </div>
-        <div class="flex items-center gap-2">
-          <span id="naesin-summary-badge" class="px-3.5 py-1.5 rounded-full bg-emerald-600 text-white text-xs font-black">평균 내신 2.35등급</span>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-        <div>
-          <label class="block text-xs font-extrabold text-slate-700 mb-1">평균 내신 등급 (소수점)</label>
-          <input id="s-naesin" type="number" step="0.01" min="1.00" max="9.00" value="2.35" oninput="renderSusiUniversities()" class="w-full rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-600 focus:outline-none px-3.5 py-2.5 text-sm font-black text-slate-900" />
-        </div>
-
-        <div>
-          <label class="block text-xs font-extrabold text-slate-700 mb-1">전형 유형 필터</label>
-          <select id="s-type-filter" onchange="renderSusiUniversities()" class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-900">
-            <option value="all" selected>전체 전형 (교과·학종·논술)</option>
-            <option value="교과">학생부교과전형</option>
-            <option value="학종">학생부종합전형</option>
-            <option value="논술">논술전형</option>
-          </select>
-        </div>
-
-        <div>
-          <label class="block text-xs font-extrabold text-slate-700 mb-1">수능 최저 충족 수준</label>
-          <select id="s-min-filter" onchange="renderSusiUniversities()" class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-900">
-            <option value="all" selected>전체 보기</option>
-            <option value="no-min">수능 최저 미적용만</option>
-            <option value="has-min">수능 최저 적용만</option>
-          </select>
-        </div>
-
-        <div>
-          <label class="block text-xs font-extrabold text-slate-700 mb-1">희망 지역</label>
-          <select id="s-region-filter" onchange="renderSusiUniversities()" class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-900">
-            <option value="all" selected>전국 전체</option>
-            <option value="서울">서울권</option>
-            <option value="수도권">경기·인천 수도권</option>
-            <option value="지방거점">지방거점국립대</option>
-          </select>
-        </div>
-
-        <div>
-          <label class="block text-xs font-extrabold text-slate-700 mb-1">희망 전공 / 학과</label>
-          <input id="s-major" type="text" placeholder="예: 간호학과 / 전자공학 / 경영" class="w-full rounded-2xl border border-slate-200 focus:border-emerald-600 focus:outline-none px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-900" />
+        <div class="text-right">
+          <span class="text-xs font-bold text-slate-500">입력 과목 평균: </span>
+          <span id="avg-gpa-display" class="text-lg font-black text-emerald-600 tabular-nums">0.00</span>
+          <span class="text-xs font-bold text-slate-700">등급</span>
+          <span id="active-sub-count" class="ml-2 text-[11px] font-bold text-slate-400">(입력 0과목)</span>
         </div>
       </div>
+
+      <div id="gpa-inputs-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 items-start"></div>
     </section>
 
-    <!-- ==================== 2. 원래 수시 지원 가능 대학 리스트 ==================== -->
-    <section class="space-y-3">
+    <!-- ==================== 2. [내신 무관] 학과명 단독 검색 ==================== -->
+    <section class="bg-white rounded-3xl border-2 border-indigo-200 p-5 sm:p-6 shadow-xs space-y-4 no-print">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="text-base sm:text-lg font-black text-slate-900">내신 등급별 수시 지원 가능 대학</h2>
-          <p class="text-xs text-slate-500">대학 카드의 [+ 6장 담기]를 누르면 아래 수시 6장 포트폴리오에 추가됩니다.</p>
+          <span class="px-2.5 py-0.5 rounded-lg bg-indigo-600 text-white text-[11px] font-extrabold">2. 내신 점수 무관 · 학과별 전국 대학 &amp; 3개년 경향 탐색</span>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">원하는 학과만 치면 전국 대학과 합격 내신·수능·학종·세특·최근 3년 경향이 함께 뜹니다</h2>
         </div>
-        <span id="susi-univ-count" class="text-xs font-extrabold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full">추천 0개 전형</span>
+        <span id="free-major-count-badge" class="px-3 py-1.5 rounded-2xl bg-indigo-50 text-indigo-700 text-xs font-black">0개 대학 조회됨</span>
       </div>
 
-      <div id="susi-univ-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-    </section>
-
-    <!-- ==================== 3. 원래 수시 6장 포트폴리오 창 ==================== -->
-    <section class="bg-white rounded-3xl border-2 border-emerald-200 p-5 sm:p-6 shadow-xs space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-        <div>
-          <span class="px-2.5 py-0.5 rounded-lg bg-emerald-600 text-white text-[11px] font-black">수시 원서 6장 설계</span>
-          <h2 class="text-base sm:text-lg font-black text-slate-900 mt-1">나의 수시 6장 지원 포트폴리오 (<span id="portfolio-count">0</span> / 6장)</h2>
-        </div>
-        <div class="flex items-center gap-2 no-print">
-          <button type="button" onclick="autoFillPortfolio6()" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-extrabold cursor-pointer">
-            ✨ 현재 내신 기준 6장 자동 채우기
-          </button>
-          <button type="button" onclick="clearPortfolio6()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-600 text-xs font-extrabold cursor-pointer">
-            전체 비우기
-          </button>
-          <button type="button" onclick="window.print()" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold cursor-pointer">
-            🖨️ 인쇄 / PDF
-          </button>
-        </div>
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+        <input id="free-major-input" type="text" oninput="renderFreeMajorSearch()" onkeydown="if(event.key==='Enter') renderFreeMajorSearch()" placeholder="내신과 무관하게 학과명만 입력 (예: 경찰, 컴퓨터, 간호, 경영, 의예, 초등교육, 물리치료, 건축, 심리...)" class="sm:col-span-7 rounded-2xl border-2 border-indigo-300 focus:border-indigo-600 focus:outline-none px-4 py-2.5 text-sm font-bold text-slate-900" />
+        <select id="free-region-filter" onchange="renderFreeMajorSearch()" class="sm:col-span-3 rounded-2xl border border-slate-200 px-3 py-2.5 text-xs sm:text-sm font-bold text-slate-700">
+          <option value="all">전국 전체 지역</option>
+          <option value="서울">서울</option>
+          <option value="경기·인천">경기·인천</option>
+          <option value="전북·광주·전남">전북·전주·호남</option>
+          <option value="대전·충청">대전·충청</option>
+          <option value="대구·부산·영남">대구·부산·영남</option>
+          <option value="강원·제주">강원·제주</option>
+        </select>
+        <button id="free-search-btn" type="button" onclick="renderFreeMajorSearch()" class="sm:col-span-2 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold px-3 py-2.5 transition cursor-pointer">
+          전국 대학 보기
+        </button>
       </div>
 
-      <!-- 6개 슬롯 그리드 -->
-      <div id="portfolio-slots-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="text-xs font-bold text-slate-400 mr-1">학과 빠른 검색:</span>
+        <button type="button" onclick="setFreeMajor('경찰')" class="px-2.5 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-extrabold cursor-pointer">경찰학과/경찰행정</button>
+        <button type="button" onclick="setFreeMajor('컴퓨터')" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">컴퓨터공학</button>
+        <button type="button" onclick="setFreeMajor('경영')" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">경영학과</button>
+        <button type="button" onclick="setFreeMajor('간호')" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">간호학과</button>
+        <button type="button" onclick="setFreeMajor('초등교육')" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">초등교육과</button>
+        <button type="button" onclick="setFreeMajor('의예')" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">의예과</button>
+        <button type="button" onclick="setFreeMajor('약학')" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">약학과</button>
+        <button type="button" onclick="setFreeMajor('물리치료')" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">물리치료학과</button>
+        <button type="button" onclick="setFreeMajor('심리')" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">심리학과</button>
+        <button type="button" onclick="setFreeMajor('')" class="px-2.5 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold cursor-pointer">전체 대학 보기</button>
+      </div>
     </section>
 
-    <!-- ==================== 4. 수시 6장 포트폴리오 아래 별도 AI 기능 섹션 ==================== -->
-    <section class="bg-gradient-to-br from-slate-900 via-emerald-950 to-teal-950 text-white rounded-3xl border border-emerald-800/60 p-5 sm:p-7 shadow-md space-y-5 no-print">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
-        <div>
-          <div class="flex items-center gap-2">
-            <span class="px-2.5 py-0.5 rounded-lg bg-emerald-400 text-slate-950 text-[11px] font-black">AI 수시 컨설팅</span>
-            <span id="ai-section-mode-label" class="text-xs font-bold text-emerald-200">기본 분석 모드 · API 키 연결 시 생성형 AI 심층 진단</span>
+    <!-- ==================== 3. 하단 2열: 전국 대학 리스트 & 수시 6장 포트폴리오 ==================== -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div class="lg:col-span-8 space-y-4 no-print">
+        <div id="free-major-cards-grid" class="space-y-4"></div>
+      </div>
+
+      <!-- 우측 수시 6장 포트폴리오 -->
+      <aside class="lg:col-span-4 rounded-3xl bg-[#0F172A] text-white p-5 sm:p-6 shadow-xl sticky top-20 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-base sm:text-lg font-extrabold">★ 수시 6장 포트폴리오</h2>
+              <span id="portfolio-count-badge" class="px-2 py-0.5 rounded-full bg-emerald-400 text-slate-950 text-xs font-black">0 / 6</span>
+            </div>
+            <p id="portfolio-summary-line" class="text-[11px] text-slate-400 mt-0.5">5등급제 · 내신 0.00등급(미입력)</p>
           </div>
-          <h2 class="text-base sm:text-xl font-black text-white mt-1">🤖 AI 수시 6장 포트폴리오 진단 &amp; 합격 전략</h2>
-          <p class="text-xs text-slate-300 mt-0.5">위 수시 6장 포트폴리오에 담은 대학·전형과 내신 등급을 AI가 종합 분석해 드립니다.</p>
+          <button type="button" onclick="clearPortfolio()" class="text-[11px] text-slate-400 hover:text-white underline cursor-pointer no-print">초기화</button>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" id="ai-btn-balance" onclick="runSusiAiFeature('balance')" class="px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-black shadow-sm transition cursor-pointer">
-            🤖 AI 6장 균형·합격 진단
-          </button>
-          <button type="button" id="ai-btn-recommend" onclick="runSusiAiFeature('recommend')" class="px-4 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-extrabold transition cursor-pointer">
-            🎯 AI 상향·적정·안정 추천
-          </button>
-          <button type="button" id="ai-btn-prep" onclick="runSusiAiFeature('prep')" class="px-4 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-extrabold transition cursor-pointer">
-            📝 AI 면접·세특 보완 포인트
-          </button>
-        </div>
-      </div>
+        <div id="portfolio-list" class="min-h-[220px] max-h-[420px] overflow-y-auto space-y-2.5 pr-1"></div>
 
-      <!-- 추가 메모 입력 (선택) -->
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
-        <div class="md:col-span-9">
-          <input id="ai-susi-memo" type="text" placeholder="학생 특이사항 입력 (선택) — 예: 수학·과학 내신 1등급대 강세, 동아리·세특 우수, 수능 최저 2합 5 가능" class="w-full rounded-2xl bg-white/10 border border-white/15 focus:border-emerald-400 focus:outline-none px-4 py-2.5 text-xs sm:text-sm text-white placeholder-slate-400" />
-        </div>
-        <div class="md:col-span-3">
-          <button type="button" onclick="copySusiAiOutput()" class="w-full py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-emerald-200 text-xs font-extrabold transition cursor-pointer">
-            📋 AI 진단 결과 복사
+        <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-800 no-print">
+          <button type="button" onclick="copyPortfolioText()" class="py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition cursor-pointer">
+            카톡/텍스트 복사
+          </button>
+          <button type="button" onclick="window.print()" class="py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold transition cursor-pointer">
+            인쇄 / PDF 저장
           </button>
         </div>
-      </div>
-
-      <!-- AI 결과 출력창 -->
-      <div id="ai-susi-result-box" class="rounded-2xl bg-black/30 border border-white/10 p-4 sm:p-5 text-xs sm:text-sm text-slate-100 leading-relaxed whitespace-pre-line min-h-[110px]">
-        위 수시 6장 포트폴리오에 지원 희망 대학을 담으신 뒤, 상단의 [🤖 AI 6장 균형·합격 진단], [🎯 AI 상향·적정·안정 추천], [📝 AI 면접·세특 보완 포인트] 버튼을 눌러보세요.
-      </div>
+      </aside>
     </section>
   </main>
 
-  <footer class="bg-white border-t border-slate-200 py-5 text-center text-xs text-slate-500 no-print">
-    수능애 수시 등급별 대학분석 &amp; 수시 6장 포트폴리오 · 전형별 입시요강과 모집단위별 반영비율을 최종 확인하세요.
-  </footer>
-
-  <!-- API 키 설정 모달 -->
-  <div id="api-key-modal" onclick="if(event.target===this) closeApiKeyModal()" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-      <div class="flex items-start justify-between border-b border-slate-100 pb-3">
-        <div>
-          <span class="px-2.5 py-0.5 rounded-lg bg-amber-100 text-amber-900 text-[11px] font-extrabold">생성형 AI API 연결</span>
-          <h3 class="text-lg font-black text-slate-900 mt-1">Gemini / OpenAI API 키 설정</h3>
-          <p class="text-[11px] text-slate-500 mt-0.5">브라우저 로컬에 저장되어 학종·정시·수시 페이지에서 함께 작동합니다.</p>
-        </div>
-        <button type="button" onclick="closeApiKeyModal()" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-sm cursor-pointer">✕</button>
-      </div>
-      <div class="space-y-3">
-        <select id="api-provider-select" class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-bold">
-          <option value="gemini">Google Gemini (gemini-2.5-flash)</option>
-          <option value="openai">OpenAI (gpt-4o-mini)</option>
-        </select>
-        <input id="api-key-input" type="password" placeholder="AIzaSy... 또는 sk-... API 키 입력" class="w-full rounded-2xl border-2 border-slate-200 focus:border-emerald-600 focus:outline-none px-3.5 py-2.5 text-sm font-bold" />
-      </div>
-      <div class="flex justify-between gap-2 pt-2">
-        <button type="button" onclick="clearApiKey()" class="px-3.5 py-2.5 rounded-2xl bg-rose-50 text-rose-700 text-xs font-extrabold cursor-pointer">키 삭제</button>
-        <div class="flex gap-2">
-          <button type="button" onclick="closeApiKeyModal()" class="px-4 py-2.5 rounded-2xl bg-slate-100 text-slate-700 text-xs font-extrabold cursor-pointer">닫기</button>
-          <button type="button" onclick="saveApiKeySettings()" class="px-5 py-2.5 rounded-2xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">저장하기</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <script>
-    var API_STORAGE_KEY = 'suneungae_hakjong_ai_cfg_v1';
-    var aiConfig = loadAiConfig();
+    var NATIONAL_UNIVERSITIES = [
+      // 서울권
+      { univ: '서울대학교', region: '서울', city: '서울 관악', base9: 1.25, tags: ['all','med','nur','edu','eng','biz','art'], polName: '', criteria: '교과이수 기준 충족 + 서류·면접 종합평가(지균 추천인원 제한·면접 반영)', trend3y: '최근 3개년 최상위권 안정세 유지, 모집단위별 충원·면접 변별력 지속' },
+      { univ: '연세대학교', region: '서울', city: '서울 서대문', base9: 1.48, tags: ['all','med','nur','edu','eng','biz','art'], polName: '', criteria: '활동우수형 서류+면접(최저 미적용), 추천형 교과+서류·면접 구조 확인', trend3y: '최근 3개년 면접·서류 일관성 중요도 유지, 최저 미적용 전형 실질 경쟁률 높음' },
+      { univ: '고려대학교', region: '서울', city: '서울 성북', base9: 1.52, tags: ['all','med','nur','edu','eng','biz','art'], polName: '', criteria: '학업우수형·계열적합형 등 전형별 수능최저 유무 및 면접 방식 상이', trend3y: '최근 3개년 전형별 최저·면접 구조 조정에 따라 모집단위별 합격선 편차 존재' },
+      { univ: '서강대학교', region: '서울', city: '서울 마포', base9: 1.75, tags: ['all','eng','biz'], polName: '', criteria: '서류 100% 선발 중심, 다전공 연계 및 주요 교과 균형 성취 중시', trend3y: '최근 3개년 서류 충실도·학업역량 중심 안정세, 다전공 선호도 유지' },
+      { univ: '성균관대학교', region: '서울', city: '서울 종로·수원', base9: 1.72, tags: ['all','med','edu','eng','biz','art'], polName: '', criteria: '계열모집/학과모집 구분, 서류 100% 전형 다수 및 모집단위별 최저 확인', trend3y: '최근 3개년 계열·학과모집 구조 및 첨단·반도체/SW 계열 선호도 강세' },
+      { univ: '한양대학교', region: '서울', city: '서울 성동', base9: 1.78, tags: ['all','med','nur','edu','eng','biz','art'], polName: '', criteria: '서류형(면접 없음)·추천형·면접형 구분, 수능최저 미적용 기조', trend3y: '최근 3개년 최저 미적용 기조 속 내신·세특 밀도 경쟁 치열' },
+      { univ: '중앙대학교', region: '서울', city: '서울 동작·안성', base9: 1.98, tags: ['all','med','nur','edu','eng','biz','art'], polName: '', criteria: 'CAU융합형인재·CAU탐구형인재 및 지역균형 교과전형 최저 기준 확인', trend3y: '최근 3개년 탐구형·융합형 전형 세분화 이후 서류 평가 초점 명확화' },
+      { univ: '경희대학교', region: '서울', city: '서울 동대문·수원', base9: 2.02, tags: ['all','med','nur','eng','biz','art'], polName: '', criteria: '네오르네상스(서류+면접)·지역균형(교과+교과종합평가) 반영 구조', trend3y: '최근 3개년 면접형·교과종합평가 병행 기조 유지, 모집단위별 충원율 변동 확인 필요' },
+      { univ: '한국외국어대학교', region: '서울', city: '서울 동대문·용인', base9: 2.18, tags: ['all','edu','eng','biz'], polName: '', criteria: '어문·국제·상경·융합 계열별 전형 반영비율 및 어학/교과 기준 확인', trend3y: '최근 3개년 계열·전형별 합격선 흐름 비교적 안정적 유지' },
+      { univ: '서울시립대학교', region: '서울', city: '서울 동대문', base9: 2.08, tags: ['all','eng','biz','art'], polName: '', criteria: '지역균형·학생부종합 전형별 교과/서류 비율 및 등록금·공공성 특징', trend3y: '최근 3개년 서울권 가성비 선호 속 모집단위별 경쟁률·충원율 편차 존재' },
+      { univ: '이화여자대학교', region: '서울', city: '서울 서대문', base9: 1.95, tags: ['all','med','nur','edu','eng','biz','art'], polName: '', criteria: '미래인재·고교추천 등 전형별 서류/면접 및 수능최저 적용 여부 확인', trend3y: '최근 3개년 전형별 최저·면접 반영 변화에 따른 모집단위별 컷 변동 확인 필요' },
+      { univ: '건국대학교', region: '서울', city: '서울 광진', base9: 2.25, tags: ['all','med','edu','eng','biz','art'], polName: '', criteria: 'KU자기추천(서류+면접)·KU학교추천(교과+서류) 등 전형별 기준 상이', trend3y: '최근 3개년 전공 연계 활동·세특 깊이와 면접 준비도 중요성 지속' },
+      { univ: '동국대학교', region: '서울', city: '서울 중구', base9: 2.32, tags: ['all','pol','edu','eng','biz','art'], polName: '경찰행정학부', criteria: 'Do Dream(학종 서류+면접)·학교장추천인재(교과+최저) 구조 확인', trend3y: '최근 3개년 경찰행정·경영·AI 계열 선호도 높고 전형별 충원폭 확인 필요' },
+      { univ: '홍익대학교', region: '서울', city: '서울 마포', base9: 2.35, tags: ['all','edu','eng','biz','art'], polName: '', criteria: '학교생활우수자(학종)·교과전형 및 미술/자율전공 계열 기준 확인', trend3y: '최근 3개년 주요 교과·서류 경쟁률과 충원합격 흐름 안정세' },
+      { univ: '숙명여자대학교', region: '서울', city: '서울 용산', base9: 2.38, tags: ['all','med','edu','eng','biz','art'], polName: '', criteria: '숙명인재·지역균형 등 전형별 교과/서류 반영비율 및 최저 확인', trend3y: '최근 3개년 모집단위별 내신·서류 합격선 큰 틀에서 유지' },
+      { univ: '국민대학교', region: '서울', city: '서울 성북', base9: 2.52, tags: ['all','eng','biz','art'], polName: '', criteria: '국민프런티어·학교생활우수자 등 학종/교과 전형 기준 확인', trend3y: '최근 3개년 공학·경영·디자인 계열 지원 수요 꾸준' },
+      { univ: '숭실대학교', region: '서울', city: '서울 동작', base9: 2.55, tags: ['all','eng','biz'], polName: '', criteria: 'SSU미래인재·학생부우수자 등 전형별 최저 적용 여부 확인', trend3y: '최근 3개년 IT·상경 계열 중심 지원 흐름 유지, 최저 충족 시 유리한 전형 구분' },
+      { univ: '세종대학교', region: '서울', city: '서울 광진', base9: 2.58, tags: ['all','eng','biz','art'], polName: '', criteria: '창의인재·지역균형 등 전형별 반영과목 및 면접/최저 기준 확인', trend3y: '최근 3개년 SW·AI·관광·공학 계열 중심 경쟁률·충원율 확인 필요' },
+      { univ: '광운대학교', region: '서울', city: '서울 노원', base9: 2.75, tags: ['all','eng','biz'], polName: '', criteria: '광운참빛인재·교과전형 등 전자·정보·SW 계열 중심 반영 기준 확인', trend3y: '최근 3개년 이공·정보통신 계열 강세 속 전형별 합격선 흐름 유지' },
+      { univ: '서울과학기술대학교', region: '서울', city: '서울 노원', base9: 2.38, tags: ['all','eng','biz','art'], polName: '', criteria: '국립대 학비 경쟁력 + 학종/교과 전형별 반영과목·최저 확인', trend3y: '최근 3개년 서울권 국립대 선호로 공학·디자인 계열 지원 열기 지속' },
+      { univ: '서울교육대학교', region: '서울', city: '서울 서초', base9: 2.15, tags: ['edu'], polName: '', criteria: '교직적성·인성 중심 학종/면접 및 교과이수 충실도 확인', trend3y: '최근 3개년 교대 학령인구·임용 환경 변화 속 지원자 수·합격선 변동 점검 필요' },
 
-    function loadAiConfig() {
-      try {
-        var raw = localStorage.getItem(API_STORAGE_KEY);
-        if (raw) {
-          var p = JSON.parse(raw);
-          return { provider: p.provider === 'openai' ? 'openai' : 'gemini', apiKey: (p.apiKey || '').trim() };
-        }
-      } catch (e) {}
-      return { provider: 'gemini', apiKey: '' };
-    }
+      // 경기·인천권
+      { univ: '인하대학교', region: '경기·인천', city: '인천 미추홀', base9: 2.62, tags: ['all','med','nur','edu','eng','biz'], polName: '', criteria: '인하미래인재·교과우수자 전형별 최저·반영과목 확인', trend3y: '최근 3개년 인천·경기권 상위권 수요 유지, 공학·자연·보건 계열 주목' },
+      { univ: '아주대학교', region: '경기·인천', city: '경기 수원', base9: 2.58, tags: ['all','med','nur','eng','biz'], polName: '', criteria: 'ACE전형(학종)·교과전형별 반영비율 및 최저 미적용 여부 확인', trend3y: '최근 3개년 공학·의약·SW 계열 경쟁력 유지, 서류/교과 전형별 전략 분리' },
+      { univ: '가천대학교', region: '경기·인천', city: '경기 성남', base9: 2.92, tags: ['all','pol','med','nur','eng','biz','art'], polName: '경찰안보학과', criteria: '가천바람개비(학종)·지역균형(교과) 등 전형별 반영과목 및 최저 확인', trend3y: '최근 3개년 대규모 모집·전형 다양화로 충원합격 폭이 큰 편' },
+      { univ: '단국대학교', region: '경기·인천', city: '경기 용인·천안', base9: 2.72, tags: ['all','med','nur','edu','eng','biz','art'], polName: '', criteria: 'DKU인재·교과우수자 등 죽전·천안 캠퍼스별 전형 구조 확인', trend3y: '최근 3개년 캠퍼스·모집단위별 합격선 차이 뚜렷, 전형별 요강 대조 필수' },
+      { univ: '한국항공대학교', region: '경기·인천', city: '경기 고양', base9: 2.78, tags: ['eng','biz'], polName: '', criteria: '항공·우주·물류·SW 특화 계열 교과/학종 반영 기준 확인', trend3y: '최근 3개년 항공·모빌리티 특화 선호도 유지' },
+      { univ: '경기대학교', region: '경기·인천', city: '경기 수원', base9: 3.05, tags: ['all','pol','eng','biz','art'], polName: '경찰행정학과', criteria: 'KGU학생부종합·교과성적우수자 전형별 반영과목·면접 확인', trend3y: '최근 3개년 경찰행정·관광·인문사회 계열 지원 꾸준' },
+      { univ: '인천대학교', region: '경기·인천', city: '인천 연수', base9: 2.88, tags: ['all','edu','eng','biz','art'], polName: '', criteria: '국립대(인천) 교과·종합 전형별 반영과목 및 전형방법 확인', trend3y: '최근 3개년 국립대 등록금 장점과 모집단위별 경쟁률·충원율 확인 필요' },
+      { univ: '한국공학대학교', region: '경기·인천', city: '경기 시흥', base9: 3.25, tags: ['eng','biz'], polName: '', criteria: '공학·IT 계열 중심 교과/종합 전형 반영 기준 확인', trend3y: '최근 3개년 수도권 공학계열 지원자 흐름 유지' },
+      { univ: '한양대학교(ERICA)', region: '경기·인천', city: '경기 안산', base9: 2.52, tags: ['all','med','eng','biz','art'], polName: '', criteria: '학종·교과 전형별 공학/약학/상경 반영 기준 및 최저 확인', trend3y: '최근 3개년 수도권 공학·약학 계열 선호도 높고 전형별 충원율 참고 필요' },
+      { univ: '경인교육대학교', region: '경기·인천', city: '인천 계양·안양', base9: 2.45, tags: ['edu'], polName: '', criteria: '교직적성·학업역량 중심 학종/면접 반영 구조 확인', trend3y: '최근 3개년 교대 지원 추세·면접 반영 비율 변동 점검 필요' },
+      { univ: '용인대학교', region: '경기·인천', city: '경기 용인', base9: 3.35, tags: ['pol','nur','biz','art'], polName: '경찰행정학과', criteria: '교과/종합 전형별 반영교과 및 경찰·무도·보건 계열 특성 확인', trend3y: '최근 3개년 경찰·체육·보건 계열 지원 흐름 유지' },
 
-    function syncAiStatusBadge() {
-      var btn = document.getElementById('api-status-btn');
-      var lbl = document.getElementById('ai-section-mode-label');
-      if (aiConfig.apiKey) {
-        var name = aiConfig.provider === 'openai' ? 'OpenAI 연결됨' : 'Gemini AI 연결됨';
-        btn.textContent = '🟢 ' + name;
-        btn.className = 'px-3 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-xs font-extrabold transition cursor-pointer';
-        lbl.textContent = '✨ ' + name + ' · 실제 생성형 AI 컨설팅 활성화';
-      } else {
-        btn.textContent = '⚙️ AI API 키 설정 (기본모드)';
-        btn.className = 'px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-extrabold transition cursor-pointer';
-        lbl.textContent = '기본 분석 모드 · API 키 연결 시 생성형 AI 심층 진단';
-      }
-    }
+      // 전북·전주·광주·전남권
+      { univ: '전북대학교', region: '전북·광주·전남', city: '전북 전주', base9: 2.68, tags: ['all','med','nur','edu','eng','biz','art'], polName: '', criteria: '거점국립대 교과·종합·지역인재 전형별 수능최저 및 반영과목 확인', trend3y: '최근 3개년 지역인재·최저 충족 여부가 합격선에 미치는 영향 큼' },
+      { univ: '전주대학교', region: '전북·광주·전남', city: '전북 전주', base9: 3.85, tags: ['all','pol','nur','edu','eng','biz','art'], polName: '경찰학과', criteria: '전주 소재 · 교과/종합 전형별 반영교과 및 경찰 고시반/실무 연계 확인', trend3y: '최근 3개년 전주권 경찰·보건·관광 계열 지원 수요 지속, 전형별 충원율 확인' },
+      { univ: '우석대학교', region: '전북·광주·전남', city: '전북 완주·전주', base9: 4.45, tags: ['all','pol','med','nur','edu','eng','biz','art'], polName: '경찰행정학과', criteria: '전주·완주권 · 교과/종합 전형별 반영과목 및 진로 적합성·성실성 확인', trend3y: '최근 3개년 전형별 합격선 폭이 넓으므로 모집단위별 입결 확인 필수' },
+      { univ: '원광대학교', region: '전북·광주·전남', city: '전북 익산', base9: 3.80, tags: ['all','pol','med','nur','edu','eng','biz','art'], polName: '경찰행정학과', criteria: '전북 익산 소재 · 의치한약·경찰·보건·인문사회 전형별 기준 상이', trend3y: '최근 3개년 의약·보건 계열과 일반 학과 간 성적대 격차 뚜렷' },
+      { univ: '전주교육대학교', region: '전북·광주·전남', city: '전북 전주', base9: 2.85, tags: ['edu'], polName: '', criteria: '전주 소재 교대 · 학종/면접 및 교직적성 평가 기준 확인', trend3y: '최근 3개년 교대 수시 경쟁률·충원 흐름 변동 점검 필요' },
+      { univ: '전남대학교', region: '전북·광주·전남', city: '광주 북구·여수', base9: 2.62, tags: ['all','med','nur','edu','eng','biz','art'], polName: '', criteria: '거점국립대 교과·종합·지역인재 전형별 수능최저 기준 확인', trend3y: '최근 3개년 지역인재·최저 충족 여부에 따른 실질 합격선 차이 확인' },
+      { univ: '조선대학교', region: '전북·광주·전남', city: '광주 동구', base9: 3.65, tags: ['all','pol','med','nur','edu','eng','biz','art'], polName: '경찰행정학과', criteria: '광주 소재 · 의치과·경찰·간호·일반학과별 전형 기준 상이', trend3y: '최근 3개년 광주·전남권 주요 학과별 충원합격 폭 확인 필요' },
 
-    function openApiKeyModal() {
-      document.getElementById('api-provider-select').value = aiConfig.provider;
-      document.getElementById('api-key-input').value = aiConfig.apiKey;
-      document.getElementById('api-key-modal').classList.remove('hidden');
-    }
-    function closeApiKeyModal() { document.getElementById('api-key-modal').classList.add('hidden'); }
-    function saveApiKeySettings() {
-      aiConfig = {
-        provider: document.getElementById('api-provider-select').value,
-        apiKey: (document.getElementById('api-key-input').value || '').trim()
-      };
-      try { localStorage.setItem(API_STORAGE_KEY, JSON.stringify(aiConfig)); } catch (e) {}
-      syncAiStatusBadge();
-      closeApiKeyModal();
-    }
-    function clearApiKey() {
-      aiConfig = { provider: 'gemini', apiKey: '' };
-      try { localStorage.removeItem(API_STORAGE_KEY); } catch (e) {}
-      document.getElementById('api-key-input').value = '';
-      syncAiStatusBadge();
-      closeApiKeyModal();
-    }
+      // 대전·충청권
+      { univ: '충남대학교', region: '대전·충청', city: '대전 유성', base9: 2.65, tags: ['all','med','nur','edu','eng','biz','art'], polName: '', criteria: '거점국립대 교과·종합·지역인재 전형별 최저·반영과목 확인', trend3y: '최근 3개년 대전·충청권 거점국립대 선호도 유지, 모집단위별 편차 확인' },
+      { univ: '충북대학교', region: '대전·충청', city: '충북 청주', base9: 2.78, tags: ['all','med','nur','edu','eng','biz'], polName: '', criteria: '거점국립대 교과·종합·지역인재 전형별 반영 기준 확인', trend3y: '최근 3개년 충북권 주요 학과 입결·최저 충족률 추이 확인' },
+      { univ: '순천향대학교', region: '대전·충청', city: '충남 아산', base9: 3.15, tags: ['all','pol','med','nur','eng','biz'], polName: '경찰행정학과', criteria: '충남 아산 소재 · 의예·경찰행정·보건·SW 전형별 기준 확인', trend3y: '최근 3개년 경찰행정·보건계열 지원 관심 지속' },
+      { univ: '건국대학교(글로컬)', region: '대전·충청', city: '충북 충주', base9: 3.55, tags: ['all','pol','med','nur','eng','biz','art'], polName: '경찰학과', criteria: '충북 충주 소재 · Cogito자기추천(학종)·교과전형 기준 확인', trend3y: '최근 3개년 경찰·보건·디자인 계열 지원 추이 확인' },
+      { univ: '한남대학교', region: '대전·충청', city: '대전 대덕', base9: 3.85, tags: ['all','pol','nur','edu','eng','biz','art'], polName: '경찰학과', criteria: '대전 소재 · 교과/종합 전형별 반영과목 확인', trend3y: '최근 3개년 대전권 주요 학과 성적대 흐름 유지' },
+      { univ: '선문대학교', region: '대전·충청', city: '충남 아산', base9: 4.20, tags: ['all','pol','nur','eng','biz'], polName: '경찰행정법학과', criteria: '충남 아산 소재 · 교과/종합 전형별 반영 기준 확인', trend3y: '최근 3개년 전형별 입결·충원율 대조 필요' },
+      { univ: '중부대학교', region: '대전·충청', city: '충남 금산·고양', base9: 4.45, tags: ['all','pol','nur','edu','eng','biz'], polName: '경찰행정학전공', criteria: '충남 금산·경기 고양 · 교과/종합 전형별 기준 확인', trend3y: '최근 3개년 전형별 합격선 흐름 확인 필요' },
 
-    async function callGenerativeAI(systemPrompt, userPrompt) {
-      if (!aiConfig.apiKey) throw new Error('NO_API_KEY');
-      if (aiConfig.provider === 'openai') {
-        var r1 = await fetch('https://api.openai.com/v1/chat/completions', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + aiConfig.apiKey },
-          body: JSON.stringify({ model: 'gpt-4o-mini', messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: userPrompt }], temperature: 0.6 })
-        });
-        if (!r1.ok) throw new Error('OpenAI 오류: ' + r1.status);
-        var d1 = await r1.json();
-        return d1.choices[0].message.content.trim();
-      } else {
-        var u2 = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(aiConfig.apiKey);
-        var r2 = await fetch(u2, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ systemInstruction: { parts: [{ text: systemPrompt }] }, contents: [{ role: 'user', parts: [{ text: userPrompt }] }], generationConfig: { temperature: 0.6 } })
-        });
-        if (!r2.ok) throw new Error('Gemini API 오류: ' + r2.status);
-        var d2 = await r2.json();
-        return d2.candidates[0].content.parts[0].text.trim();
-      }
-    }
+      // 대구·부산·울산·경남·경북권
+      { univ: '부산대학교', region: '대구·부산·영남', city: '부산 금정', base9: 2.38, tags: ['all','med','nur','edu','eng','biz','art'], polName: '', criteria: '거점국립대 교과·종합·지역인재 전형별 수능최저 및 반영과목 확인', trend3y: '최근 3개년 부울경 거점국립대 상위권 안정세, 지역인재·최저 기준 중요' },
+      { univ: '경북대학교', region: '대구·부산·영남', city: '대구 북구', base9: 2.42, tags: ['all','med','nur','edu','eng','biz','art'], polName: '', criteria: '거점국립대 교과·종합·지역인재 전형별 수능최저 및 반영과목 확인', trend3y: '최근 3개년 대구·경북 거점국립대 상위권 유지, 모집단위별 편차 점검' },
+      { univ: '영남대학교', region: '대구·부산·영남', city: '경북 경산', base9: 3.18, tags: ['all','pol','med','nur','edu','eng','biz','art'], polName: '경찰행정학과', criteria: '경북 경산 소재 · 교과/종합 전형별 반영 기준 및 최저 확인', trend3y: '최근 3개년 영남권 주요 학과별 내신·최저 흐름 확인' },
+      { univ: '계명대학교', region: '대구·부산·영남', city: '대구 달서', base9: 3.35, tags: ['all','pol','med','nur','edu','eng','biz','art'], polName: '경찰행정학과', criteria: '대구 소재 · 교과/종합 전형별 반영과목 및 면접/최저 확인', trend3y: '최근 3개년 대구권 주요 학과 지원 추이 유지' },
+      { univ: '동의대학교', region: '대구·부산·영남', city: '부산 부산진', base9: 3.85, tags: ['all','pol','med','nur','eng','biz','art'], polName: '경찰행정학과', criteria: '부산 소재 · 교과/종합 전형별 반영 기준 확인', trend3y: '최근 3개년 부산권 주요 학과 충원합격 흐름 확인' },
 
-    // ==================== 원래 수시 대학 데이터 & 6장 포트폴리오 ====================
-    var SUSI_LIST = [
-      { id: 'snu-1', name: '서울대학교', track: '학종', title: '일반전형 / 지역균형', region: '서울', cut: 1.35, hasMin: true, minDesc: '지균 3합 7 / 일반 미적용' },
-      { id: 'yonsei-1', name: '연세대학교', track: '교과', title: '추천형 (학생부교과)', region: '서울', cut: 1.45, hasMin: true, minDesc: '인문 2합 4 / 자연 2합 5' },
-      { id: 'yonsei-2', name: '연세대학교', track: '학종', title: '활동우수형 (면접형)', region: '서울', cut: 1.75, hasMin: true, minDesc: '인문 2합 4 / 자연 2합 5' },
-      { id: 'korea-1', name: '고려대학교', track: '교과', title: '학교추천전형', region: '서울', cut: 1.55, hasMin: true, minDesc: '3합 7 (탐구 1과목)' },
-      { id: 'korea-2', name: '고려대학교', track: '학종', title: '학업우수전형', region: '서울', cut: 1.85, hasMin: true, minDesc: '4합 8 (탐구 평균)' },
-      { id: 'sogang-1', name: '서강대학교', track: '학종', title: '일반(학생부종합)', region: '서울', cut: 2.05, hasMin: false, minDesc: '수능 최저 미적용' },
-      { id: 'skku-1', name: '성균관대학교', track: '교과', title: '학교장추천전형', region: '서울', cut: 1.75, hasMin: true, minDesc: '3합 6~7' },
-      { id: 'skku-2', name: '성균관대학교', track: '학종', title: '탐구형 / 융합형', region: '서울', cut: 2.05, hasMin: false, minDesc: '수능 최저 미적용 (일부 제외)' },
-      { id: 'hanyang-1', name: '한양대학교', track: '교과', title: '추천형 (학생부교과)', region: '서울', cut: 1.80, hasMin: true, minDesc: '3합 7' },
-      { id: 'hanyang-2', name: '한양대학교', track: '학종', title: '서류형 / 면접형', region: '서울', cut: 2.10, hasMin: false, minDesc: '수능 최저 미적용' },
-      { id: 'cau-1', name: '중앙대학교', track: '교과', title: '지역균형전형', region: '서울', cut: 1.95, hasMin: true, minDesc: '3합 7' },
-      { id: 'cau-2', name: '중앙대학교', track: '학종', title: 'CAU융합형 / 탐구형', region: '서울', cut: 2.30, hasMin: false, minDesc: '수능 최저 미적용' },
-      { id: 'khu-1', name: '경희대학교', track: '교과', title: '지역균형전형', region: '서울', cut: 2.05, hasMin: true, minDesc: '2합 5' },
-      { id: 'khu-2', name: '경희대학교', track: '학종', title: '네오르네상스전형', region: '서울', cut: 2.40, hasMin: false, minDesc: '수능 최저 미적용' },
-      { id: 'hufs-1', name: '한국외국어대학교', track: '교과', title: '학교장추천전형', region: '서울', cut: 2.25, hasMin: true, minDesc: '2합 4' },
-      { id: 'konkuk-1', name: '건국대학교', track: '교과', title: 'KU지역균형', region: '서울', cut: 2.25, hasMin: false, minDesc: '수능 최저 미적용' },
-      { id: 'konkuk-2', name: '건국대학교', track: '학종', title: 'KU자기추천', region: '서울', cut: 2.55, hasMin: false, minDesc: '수능 최저 미적용 · 면접' },
-      { id: 'dongguk-1', name: '동국대학교', track: '교과', title: '학교장추천인재', region: '서울', cut: 2.40, hasMin: false, minDesc: '수능 최저 미적용' },
-      { id: 'dongguk-2', name: '동국대학교', track: '학종', title: 'Do Dream 전형', region: '서울', cut: 2.75, hasMin: false, minDesc: '수능 최저 미적용 · 면접' },
-      { id: 'hongik-1', name: '홍익대학교', track: '교과', title: '학교장추천자', region: '서울', cut: 2.45, hasMin: true, minDesc: '3합 7~8' },
-      { id: 'kookmin-1', name: '국민대학교', track: '교과', title: '교과성적우수자', region: '서울', cut: 2.75, hasMin: true, minDesc: '2합 5~6' },
-      { id: 'kookmin-2', name: '국민대학교', track: '학종', title: '국민프런티어', region: '서울', cut: 3.10, hasMin: false, minDesc: '수능 최저 미적용 · 면접' },
-      { id: 'ssu-1', name: '숭실대학교', track: '교과', title: '학생부우수자', region: '서울', cut: 2.80, hasMin: true, minDesc: '2합 5~6' },
-      { id: 'sejong-1', name: '세종대학교', track: '교과', title: '지역균형전형', region: '서울', cut: 2.90, hasMin: true, minDesc: '2합 6~7' },
-      { id: 'ajou-1', name: '아주대학교', track: '교과', title: '고교추천전형', region: '수도권', cut: 2.85, hasMin: true, minDesc: '2합 5' },
-      { id: 'ajou-2', name: '아주대학교', track: '학종', title: 'ACE전형', region: '수도권', cut: 3.25, hasMin: false, minDesc: '수능 최저 미적용 (의약 제외)' },
-      { id: 'inha-1', name: '인하대학교', track: '교과', title: '지역균형전형', region: '수도권', cut: 2.95, hasMin: true, minDesc: '2합 6' },
-      { id: 'dankook-1', name: '단국대학교(죽전)', track: '교과', title: '지역균형선발', region: '수도권', cut: 3.15, hasMin: true, minDesc: '2합 6' },
-      { id: 'gachon-1', name: '가천대학교', track: '교과', title: '학생부우수자', region: '수도권', cut: 3.55, hasMin: true, minDesc: '2합 6~7' },
-      { id: 'gachon-2', name: '가천대학교', track: '논술', title: '논술우수자전형', region: '수도권', cut: 4.60, hasMin: true, minDesc: '1개 영역 3등급 이내' },
-      { id: 'pusan-1', name: '부산대학교', track: '교과', title: '학생부교과전형', region: '지방거점', cut: 2.75, hasMin: true, minDesc: '2합 5~6' },
-      { id: 'knu-1', name: '경북대학교', track: '교과', title: '교과우수자전형', region: '지방거점', cut: 2.85, hasMin: true, minDesc: '2합 5~6' },
-      { id: 'kyonggi-1', name: '경기대학교', track: '교과', title: '교과성적우수자', region: '수도권', cut: 3.95, hasMin: true, minDesc: '2합 7' },
-      { id: 'suwon-1', name: '수원대학교', track: '교과', title: '고교추천 / 교과우수', region: '수도권', cut: 4.55, hasMin: false, minDesc: '최저 미적용 전형 다수' }
+      // 강원·제주권
+      { univ: '강원대학교', region: '강원·제주', city: '강원 춘천·삼척', base9: 3.05, tags: ['all','med','nur','edu','eng','biz','art'], polName: '', criteria: '거점국립대 교과·종합·지역인재 전형별 반영 기준 확인', trend3y: '최근 3개년 강원권 거점국립대 모집단위별 입결 확인' },
+      { univ: '제주대학교', region: '강원·제주', city: '제주 제주시', base9: 3.25, tags: ['all','med','nur','edu','eng','biz'], polName: '', criteria: '제주 소재 거점국립대 교과·종합·지역인재 전형 기준 확인', trend3y: '최근 3개년 지역인재·전형별 합격선 흐름 확인' }
     ];
 
-    var portfolio6 = [];
+    // 과목별 세부 과목 목록 (사탐·과탐 별도 분리, 누르면 밑으로 펼쳐서 선택)
+    var GPA_CARDS = [
+      {
+        key: 'kor',
+        title: '국어 내신',
+        defaultSub: '국어 과목 선택',
+        options: ['공통국어', '화법과 작문', '언어와 매체', '독서', '문학']
+      },
+      {
+        key: 'math',
+        title: '수학 내신',
+        defaultSub: '수학 과목 선택',
+        options: ['공통수학', '수학Ⅰ', '수학Ⅱ', '확률과 통계', '미적분', '기하']
+      },
+      {
+        key: 'eng',
+        title: '영어 내신',
+        defaultSub: '영어 과목 선택',
+        options: ['공통영어', '영어Ⅰ', '영어Ⅱ', '영어 독해와 작문', '실용영어']
+      },
+      {
+        key: 'satan',
+        title: '사탐 내신',
+        defaultSub: '사탐 과목 선택',
+        options: ['생활과 윤리', '윤리와 사상', '한국지리', '세계지리', '동아시아사', '세계사', '경제', '정치와 법', '사회·문화']
+      },
+      {
+        key: 'gwatan',
+        title: '과탐 내신',
+        defaultSub: '과탐 과목 선택',
+        options: ['통합과학', '물리학Ⅰ', '화학Ⅰ', '생명과학Ⅰ', '지구과학Ⅰ', '물리학Ⅱ', '화학Ⅱ', '생명과학Ⅱ', '지구과학Ⅱ']
+      }
+    ];
 
-    function getMatchTier(naesin, cut) {
-      var diff = naesin - cut;
-      if (diff <= -0.15) return { label: '안정', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
-      if (diff <= 0.20) return { label: '적정', cls: 'bg-blue-50 text-blue-700 border-blue-200' };
-      return { label: '상향', cls: 'bg-amber-50 text-amber-800 border-amber-200' };
+    // 첫 화면 전 과목 0 세팅
+    var state = {
+      gradeScale: 5,
+      gpa: { kor: 0, math: 0, eng: 0, satan: 0, gwatan: 0 },
+      selectedSub: { kor: '', math: '', eng: '', satan: '', gwatan: '' },
+      openDropdownKey: null,
+      portfolio: [],
+      expandedAnalysisId: null
+    };
+
+    var latestFreeItems = [];
+
+    function toCut5(cut9) {
+      if (cut9 <= 2.5) return 1.00 + (cut9 - 1.0) * 0.43;
+      if (cut9 <= 4.5) return 1.645 + (cut9 - 2.5) * 0.48;
+      return Math.min(5.00, 2.605 + (cut9 - 4.5) * 0.53);
     }
 
-    function renderSusiUniversities() {
-      var naesin = parseFloat(document.getElementById('s-naesin').value) || 2.35;
-      var typeF = document.getElementById('s-type-filter').value;
-      var minF = document.getElementById('s-min-filter').value;
-      var regF = document.getElementById('s-region-filter').value;
+    // 0.00 허용 (미입력 상태), 입력 시 1.00 ~ 최대등급 범위로 보정
+    function clampGpa(val) {
+      var n = parseFloat(val);
+      if (isNaN(n) || n <= 0) return 0;
+      var maxG = state.gradeScale === 5 ? 5.00 : 9.00;
+      if (n < 1.00) n = 1.00;
+      if (n > maxG) n = maxG;
+      return Math.round(n * 100) / 100;
+    }
 
-      document.getElementById('naesin-summary-badge').textContent = '평균 내신 ' + naesin.toFixed(2) + '등급';
+    function resetAllGpaToZero() {
+      state.gpa = { kor: 0, math: 0, eng: 0, satan: 0, gwatan: 0 };
+      state.openDropdownKey = null;
+      renderGpaInputs();
+      updateGpaDisplayAndPortfolio();
+      renderFreeMajorSearch();
+    }
 
-      var filtered = SUSI_LIST.filter(function(item) {
-        if (typeF !== 'all' && item.track !== typeF) return false;
-        if (minF === 'no-min' && item.hasMin) return false;
-        if (minF === 'has-min' && !item.hasMin) return false;
-        if (regF !== 'all' && item.region !== regF) return false;
-        return item.cut >= naesin - 0.65;
+    function setGradeScale(scale) {
+      if (state.gradeScale === scale) return;
+      state.gradeScale = scale;
+      var s5 = document.getElementById('scale-5');
+      var s9 = document.getElementById('scale-9');
+      if (scale === 5) {
+        s5.className = 'px-3 py-1 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950 shadow-xs transition cursor-pointer';
+        s9.className = 'px-3 py-1 rounded-xl text-xs font-extrabold text-slate-700 hover:text-slate-950 transition cursor-pointer';
+      } else {
+        s9.className = 'px-3 py-1 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950 shadow-xs transition cursor-pointer';
+        s5.className = 'px-3 py-1 rounded-xl text-xs font-extrabold text-slate-700 hover:text-slate-950 transition cursor-pointer';
+      }
+      // 스케일 변경 시 기존 0 초과 점수가 최대등급 초과하면 클램프
+      var maxG = state.gradeScale === 5 ? 5.00 : 9.00;
+      Object.keys(state.gpa).forEach(function(k) {
+        if (state.gpa[k] > maxG) state.gpa[k] = maxG;
       });
+      renderGpaInputs();
+      updateGpaDisplayAndPortfolio();
+      renderFreeMajorSearch();
+    }
 
-      document.getElementById('susi-univ-count').textContent = '추천 ' + filtered.length + '개 전형';
-      var grid = document.getElementById('susi-univ-grid');
+    function toggleSubDropdown(key) {
+      state.openDropdownKey = (state.openDropdownKey === key) ? null : key;
+      renderGpaInputs();
+    }
+
+    function chooseSubject(key, subName) {
+      state.selectedSub[key] = subName;
+      state.openDropdownKey = null;
+      renderGpaInputs();
+    }
+
+    function renderGpaInputs() {
+      var grid = document.getElementById('gpa-inputs-grid');
+      var maxG = state.gradeScale === 5 ? '5.00' : '9.00';
       grid.innerHTML = '';
 
-      filtered.forEach(function(item) {
-        var tier = getMatchTier(naesin, item.cut);
-        var added = portfolio6.some(function(p) { return p.id === item.id; });
+      GPA_CARDS.forEach(function(cardCfg) {
+        var curVal = state.gpa[cardCfg.key] || 0;
+        var chosen = state.selectedSub[cardCfg.key] || cardCfg.defaultSub;
+        var isOpen = state.openDropdownKey === cardCfg.key;
+
+        var box = document.createElement('div');
+        box.className = 'rounded-2xl border border-slate-200 p-3 bg-slate-50/70 space-y-2';
+
+        var optionsHtml = '';
+        if (isOpen) {
+          optionsHtml += '<div class="rounded-xl border border-indigo-200 bg-white p-1.5 space-y-1 max-h-48 overflow-y-auto shadow-xs">';
+          cardCfg.options.forEach(function(opt) {
+            var active = state.selectedSub[cardCfg.key] === opt;
+            var safeOpt = opt.replace(/'/g, "\\'");
+            optionsHtml +=
+              '<button type="button" onclick="chooseSubject(\'' + cardCfg.key + '\', \'' + safeOpt + '\')" class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ' +
+                (active ? 'bg-indigo-600 text-white' : 'text-slate-700 hover:bg-indigo-50 hover:text-indigo-700') + '">' +
+                opt +
+              '</button>';
+          });
+          optionsHtml += '</div>';
+        }
+
+        box.innerHTML =
+          '<div class="flex items-center justify-between">' +
+            '<span class="text-xs font-extrabold text-slate-900">' + cardCfg.title + '</span>' +
+            '<span class="text-[11px] font-extrabold text-emerald-600">' + curVal.toFixed(2) + ' / ' + maxG + '</span>' +
+          '</div>' +
+          '<button type="button" onclick="toggleSubDropdown(\'' + cardCfg.key + '\')" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-300 text-xs font-bold text-slate-700 transition cursor-pointer">' +
+            '<span class="truncate">' + chosen + '</span>' +
+            '<span class="text-[10px] text-slate-400 ml-1">' + (isOpen ? '▴ 닫기' : '▾ 선택') + '</span>' +
+          '</button>' +
+          optionsHtml +
+          '<div class="flex items-center gap-1">' +
+            '<button type="button" onclick="stepGpa(\'' + cardCfg.key + '\', -0.10)" class="px-2 py-1 rounded-xl bg-white border border-slate-200 hover:bg-emerald-50 text-[11px] font-extrabold text-slate-700 cursor-pointer">-0.1</button>' +
+            '<input type="number" step="0.01" min="0" max="' + maxG + '" value="' + curVal.toFixed(2) + '" onchange="setGpaDirect(\'' + cardCfg.key + '\', this.value)" class="w-full rounded-xl border-2 border-slate-200 focus:border-emerald-600 focus:outline-none bg-white px-1.5 py-1 text-center text-sm font-extrabold text-slate-900 tabular-nums" />' +
+            '<button type="button" onclick="stepGpa(\'' + cardCfg.key + '\', 0.10)" class="px-2 py-1 rounded-xl bg-white border border-slate-200 hover:bg-emerald-50 text-[11px] font-extrabold text-slate-700 cursor-pointer">+0.1</button>' +
+          '</div>';
+        grid.appendChild(box);
+      });
+    }
+
+    function setGpaDirect(key, rawVal) {
+      state.gpa[key] = clampGpa(rawVal);
+      renderGpaInputs();
+      updateGpaDisplayAndPortfolio();
+      renderFreeMajorSearch();
+    }
+
+    function stepGpa(key, delta) {
+      var cur = state.gpa[key] || 0;
+      if (cur === 0 && delta > 0) {
+        state.gpa[key] = 1.00;
+      } else {
+        state.gpa[key] = clampGpa(cur + delta);
+      }
+      renderGpaInputs();
+      updateGpaDisplayAndPortfolio();
+      renderFreeMajorSearch();
+    }
+
+    // 0보다 큰 입력 과목들의 평균 계산 (모두 0이면 0 반환)
+    function computeGpaStats() {
+      var sum = 0;
+      var cnt = 0;
+      Object.keys(state.gpa).forEach(function(k) {
+        var v = state.gpa[k];
+        if (v > 0) {
+          sum += v;
+          cnt += 1;
+        }
+      });
+      return { avg: cnt > 0 ? (sum / cnt) : 0, count: cnt };
+    }
+
+    function updateGpaDisplayAndPortfolio() {
+      var st = computeGpaStats();
+      document.getElementById('avg-gpa-display').textContent = st.avg.toFixed(2);
+      document.getElementById('active-sub-count').textContent = '(입력 ' + st.count + '과목)';
+      document.getElementById('portfolio-summary-line').textContent =
+        state.gradeScale + '등급제 · ' + (st.count > 0 ? ('내 입력 내신 ' + st.avg.toFixed(2) + '등급 기준') : '내신 0.00(미입력)');
+      renderPortfolio();
+    }
+
+    function setFreeMajor(kw) {
+      document.getElementById('free-major-input').value = kw;
+      renderFreeMajorSearch();
+    }
+
+    function toggleAnalysisBox(id) {
+      state.expandedAnalysisId = (state.expandedAnalysisId === id) ? null : id;
+      renderFreeMajorSearch();
+    }
+
+    function buildMajorProfile(rawInput) {
+      var q = (rawInput || '').trim();
+      var lower = q.toLowerCase();
+
+      if (!q) {
+        return {
+          tag: 'all',
+          strictOnly: false,
+          cutOffset: 0,
+          suneung: function(c9) {
+            return c9 <= 2.0 ? '수시 최저 적용 전형 다수 · 수능/모의고사 1.5~2.2등급권'
+                 : (c9 <= 3.2 ? '수시 최저 일부 적용 · 수능/모의고사 2.5~3.5등급권' : '수시 최저 미적용 중심 · 수능/모의고사 3.6~5.0등급권');
+          },
+          hakjong: function(u) {
+            return u.univ + ' 기준 주요 교과 학업성취도, 전공 관련 탐구 활동, 학교생활 성실도 및 협업 역량 평가.';
+          },
+          setek: function() {
+            return '교과 수업 핵심 개념을 관심 분야 사례와 연결해 조사·분석·성찰한 탐구 세특 작성.';
+          }
+        };
+      }
+
+      if (q.indexOf('경찰') !== -1 || q.indexOf('치안') !== -1 || q.indexOf('범죄') !== -1) {
+        return {
+          tag: 'pol',
+          strictOnly: true,
+          cutOffset: -0.10,
+          suneung: function(c9) {
+            return c9 <= 2.4 ? '수시 최저 일부 적용(2개 합 5 수준) · 수능/모의고사 2.0~2.6등급권'
+                 : (c9 <= 3.6 ? '수시 최저 대체로 미적용 · 수능/모의고사 3.0~4.0등급권' : '수시 최저 미적용 · 수능/모의고사 4.1~5.5등급권');
+          },
+          hakjong: function(u) {
+            return u.univ + ' ' + (u.polName || '경찰행정학과') + ': 형사사법·치안정책 관심도, 규칙 준수 및 공동체 리더십·봉사 기록 확인.';
+          },
+          setek: function() {
+            return '정치와 법·사회문화·생활과 윤리 세특에서 "범죄 예방 정책과 인권 보호", "사이버 치안 및 청소년 선도 제도" 탐구 기록.';
+          }
+        };
+      }
+
+      if (q.indexOf('의예') !== -1 || q.indexOf('의대') !== -1 || q.indexOf('치의') !== -1 || q.indexOf('한의') !== -1 || q.indexOf('수의') !== -1 || q.indexOf('약학') !== -1) {
+        var isMed = q.indexOf('약학') === -1;
+        return {
+          tag: 'med',
+          strictOnly: true,
+          cutOffset: isMed ? -1.15 : -0.90,
+          suneung: function() {
+            return isMed ? '수시 최저 매우 높음(3개 합 3~4 수준) · 수능/모의고사 1.0~1.3등급권'
+                         : '수시 최저 높음(3개 합 4~5 수준) · 수능/모의고사 1.3~1.7등급권';
+          },
+          hakjong: function(u) {
+            return u.univ + ' ' + q + ': 최상위 교과 성취, 생명·화학 심화 탐구, 의료 윤리·봉사 및 면접 대비 필수.';
+          },
+          setek: function() {
+            return '생명과학·화학·수학 세특에서 "약물 전달 원리(DDS)", "유전자 발현 조절과 질환 기전", "임상 통계 해석" 심화 탐구 기록.';
+          }
+        };
+      }
+
+      if (q.indexOf('간호') !== -1 || q.indexOf('물리치료') !== -1 || q.indexOf('임상병리') !== -1 || q.indexOf('치위생') !== -1 || q.indexOf('보건') !== -1) {
+        return {
+          tag: 'nur',
+          strictOnly: true,
+          cutOffset: -0.25,
+          suneung: function(c9) {
+            return c9 <= 2.8 ? '수시 최저 적용 대학 다수 · 수능/모의고사 2.4~3.2등급권' : '수시 최저 미적용 위주 · 수능/모의고사 3.3~4.5등급권';
+          },
+          hakjong: function(u) {
+            return u.univ + ' ' + q + ': 생명과학·화학 기초 성취와 환자 공감·봉사·협업 공동체 역량 중점 평가.';
+          },
+          setek: function() {
+            return '생명과학·화학·보건·윤리 세특에서 "' + q + ' 연계 감염 예방·재활·돌봄 사례 탐구" 기록.';
+          }
+        };
+      }
+
+      if (q.indexOf('교육') !== -1 || q.indexOf('교대') !== -1 || q.indexOf('사범') !== -1) {
+        return {
+          tag: 'edu',
+          strictOnly: true,
+          cutOffset: -0.15,
+          suneung: function(c9) {
+            return c9 <= 2.8 ? '수시 최저 일부 적용 · 수능/모의고사 2.3~3.0등급권' : '수시 최저 미적용 중심 · 수능/모의고사 3.1~4.2등급권';
+          },
+          hakjong: function(u) {
+            return u.univ + ' ' + q + ': 교육봉사·멘토링·수업 설계 활동과 교직적성·인성 면접 준비가 핵심.';
+          },
+          setek: function() {
+            return '전 교과 세특에서 "학생 맞춤형 학습 자료 제작", "' + q + ' 연계 수업 활동 설계 및 피드백" 탐구 기록.';
+          }
+        };
+      }
+
+      if (q.indexOf('컴퓨터') !== -1 || q.indexOf('소프트웨어') !== -1 || q.indexOf('인공지능') !== -1 || lower.indexOf('ai') !== -1 || q.indexOf('반도체') !== -1 || q.indexOf('기계') !== -1 || q.indexOf('전자') !== -1 || q.indexOf('건축') !== -1 || q.indexOf('공학') !== -1) {
+        return {
+          tag: 'eng',
+          strictOnly: true,
+          cutOffset: -0.10,
+          suneung: function(c9) {
+            return c9 <= 2.2 ? '수시 최저 일부 적용 · 수능/모의고사 국·수·탐 평균 1.6~2.3등급권'
+                 : (c9 <= 3.3 ? '수시 최저 일부 적용 · 수능/모의고사 2.5~3.5등급권' : '수시 최저 미적용 중심 · 수능/모의고사 3.6~4.8등급권');
+          },
+          hakjong: function(u) {
+            return u.univ + ' ' + q + ': 수학·물리/화학·정보 과목 이수 충실도와 문제 해결·실험·모델링 탐구 깊이 평가.';
+          },
+          setek: function() {
+            return '수학·물리·화학·정보 세특에서 "' + q + ' 원리를 적용한 문제 해결·실험·데이터 분석 과정" 기록.';
+          }
+        };
+      }
+
+      return {
+        tag: 'all',
+        strictOnly: false,
+        cutOffset: 0,
+        suneung: function(c9) {
+          return c9 <= 2.1 ? '수시 최저 적용 전형 다수 · 수능/모의고사 1.6~2.2등급권'
+               : (c9 <= 3.3 ? '수시 최저 일부 적용 · 수능/모의고사 2.5~3.6등급권' : '수시 최저 미적용 중심 · 수능/모의고사 3.7~5.0등급권');
+        },
+        hakjong: function(u) {
+          return u.univ + ' ' + q + ': 교과 성취도, 전공 관련 탐구 세특, 교내 협업·공동체 활동 일관성 평가.';
+        },
+        setek: function() {
+          return '국어·수학·영어·탐구 세특에서 "' + q + '" 관련 주제를 조사·분석하고 한계와 제언까지 정리한 탐구 기록.';
+        }
+      };
+    }
+
+    function buildAnalysisSummary(it, stats) {
+      var gapText;
+      if (stats.count === 0 || stats.avg <= 0) {
+        gapText = '현재 1번 내신 점수가 0.00(미입력) 상태입니다. 위에서 점수를 입력하면 내 성적과의 차이가 자동 계산됩니다.';
+      } else {
+        var curCut = state.gradeScale === 5 ? it.cut5 : it.cut9;
+        var gap = curCut - stats.avg;
+        gapText = gap >= 0
+          ? ('내 입력 평균(' + stats.avg.toFixed(2) + ')보다 예상 컷이 ' + gap.toFixed(2) + '등급 여유가 있습니다.')
+          : ('내 입력 평균(' + stats.avg.toFixed(2) + ')보다 예상 컷이 ' + Math.abs(gap).toFixed(2) + '등급 높습니다.');
+      }
+
+      return '• 3개년 추이 종합: ' + it.trend3y + '.\n' +
+             '• 내 성적 대비 분석: ' + gapText + ' (5등급제 ' + it.cut5.toFixed(2) + ' / 9등급제 ' + it.cut9.toFixed(2) + ' 기준)\n' +
+             '• 전형·반영 기준 체크: ' + it.criteria + ' → 원서 접수 전 입학처 요강에서 반영과목·최저·면접 유무를 최종 확인하세요.';
+    }
+
+    function renderFreeMajorSearch() {
+      var rawKw = (document.getElementById('free-major-input').value || '').trim();
+      var regF = document.getElementById('free-region-filter').value;
+      var prof = buildMajorProfile(rawKw);
+      var stats = computeGpaStats();
+
+      var btnEl = document.getElementById('free-search-btn');
+      if (btnEl) {
+        btnEl.textContent = rawKw ? (rawKw + ' 보기') : '전국 대학 보기';
+      }
+
+      var univList = NATIONAL_UNIVERSITIES.filter(function(u) {
+        if (regF !== 'all' && u.region !== regF) return false;
+        if (prof.strictOnly) return u.tags.indexOf(prof.tag) !== -1;
+        return u.tags.indexOf('all') !== -1 || u.tags.indexOf(prof.tag) !== -1;
+      });
+
+      var items = univList.map(function(u, i) {
+        var cut9 = Math.max(1.05, Math.min(6.80, u.base9 + prof.cutOffset));
+        var cut5 = toCut5(cut9);
+        var majorName = (prof.tag === 'pol') ? (u.polName || rawKw) : (rawKw || '주요 모집단위');
+
+        var myStatus = '내신 0.00(참고용)';
+        if (stats.count > 0 && stats.avg > 0) {
+          var curCut = state.gradeScale === 5 ? cut5 : cut9;
+          var diff = curCut - stats.avg;
+          myStatus = diff >= 0.25 ? '내 성적 기준 안정' : (diff >= -0.15 ? '내 성적 기준 적정' : (diff >= -0.65 ? '내 성적 기준 상향' : '내 성적 기준 도전'));
+        }
+
+        return {
+          id: 'fm_' + i + '_' + majorName,
+          univ: u.univ,
+          city: u.city,
+          region: u.region,
+          major: majorName,
+          cut9: cut9,
+          cut5: cut5,
+          myStatus: myStatus,
+          suneung: prof.suneung(cut9),
+          hakjong: prof.hakjong(u),
+          setek: prof.setek(),
+          criteria: u.criteria,
+          trend3y: u.trend3y
+        };
+      });
+
+      latestFreeItems = items;
+      document.getElementById('free-major-count-badge').textContent =
+        (rawKw ? ('"' + rawKw + '" ') : '') + items.length + '개 전국 대학';
+
+      var grid = document.getElementById('free-major-cards-grid');
+      grid.innerHTML = '';
+
+      items.forEach(function(it) {
+        var inPort = state.portfolio.some(function(p) { return p.id === it.id; });
+        var isExpanded = state.expandedAnalysisId === it.id;
+        var safeId = it.id.replace(/'/g, "\\'");
 
         var card = document.createElement('div');
-        card.className = 'rounded-3xl bg-white border border-slate-200 p-5 shadow-xs flex flex-col justify-between space-y-3';
+        card.className = 'rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 shadow-xs space-y-3.5';
         card.innerHTML =
-          '<div class="space-y-2">' +
-            '<div class="flex items-center justify-between gap-2">' +
-              '<div class="flex items-center gap-1.5">' +
-                '<span class="px-2.5 py-0.5 rounded-lg border text-[11px] font-extrabold ' + tier.cls + '">' + tier.label + '</span>' +
-                '<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold">' + item.track + '</span>' +
+          '<div class="flex flex-wrap items-start justify-between gap-2">' +
+            '<div>' +
+              '<div class="flex flex-wrap items-center gap-1.5">' +
+                '<span class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold">' + it.region + ' · ' + it.city + '</span>' +
+                '<span class="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-[11px] font-extrabold">' + it.myStatus + '</span>' +
               '</div>' +
-              '<span class="text-xs font-bold text-slate-400">' + item.region + ' · ~' + item.cut.toFixed(2) + '</span>' +
+              '<h3 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1.5">' + it.univ + ' · <span class="text-indigo-700">' + it.major + '</span></h3>' +
             '</div>' +
-            '<h3 class="text-base font-black text-slate-900">' + item.name + '</h3>' +
-            '<p class="text-xs font-extrabold text-emerald-700">' + item.title + '</p>' +
-            '<p class="text-[11px] text-slate-500">' + item.minDesc + '</p>' +
+            '<div class="flex items-center gap-2 shrink-0">' +
+              '<button type="button" onclick="toggleAnalysisBox(\'' + safeId + '\')" class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-extrabold transition cursor-pointer">' +
+                (isExpanded ? '분석 접기' : '📊 경향 분석') +
+              '</button>' +
+              '<button type="button" onclick="togglePortfolio(\'' + safeId + '\')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition cursor-pointer ' +
+                (inPort ? 'bg-amber-400 text-slate-950' : 'bg-slate-900 hover:bg-slate-800 text-white') + '">' +
+                (inPort ? '★ 6장 담김' : '☆ 6장 담기') +
+              '</button>' +
+            '</div>' +
           '</div>' +
-          '<button type="button" onclick="addToPortfolio6(\'' + item.id + '\')" class="w-full py-2.5 rounded-2xl text-xs font-extrabold transition cursor-pointer ' +
-            (added ? 'bg-slate-100 text-slate-500' : 'bg-emerald-600 hover:bg-emerald-700 text-white') + '">' +
-            (added ? '✓ 6장 포트폴리오에 담김' : '+ 수시 6장 포트폴리오 담기') +
-          '</button>';
+          '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">' +
+            '<div class="rounded-2xl bg-emerald-50/70 border border-emerald-100 p-3.5 space-y-1">' +
+              '<p class="font-extrabold text-emerald-950">합격 가능 내신 점수 (5등급·9등급 병기)</p>' +
+              '<p class="text-sm font-black text-emerald-700">5등급제 ' + it.cut5.toFixed(2) + '등급 / 9등급제 ' + it.cut9.toFixed(2) + '등급</p>' +
+            '</div>' +
+            '<div class="rounded-2xl bg-blue-50/70 border border-blue-100 p-3.5 space-y-1">' +
+              '<p class="font-extrabold text-blue-950">합격권 수능 성적</p>' +
+              '<p class="text-xs font-bold text-slate-800 leading-relaxed">' + it.suneung + '</p>' +
+            '</div>' +
+          '</div>' +
+          '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">' +
+            '<div class="rounded-2xl bg-indigo-50/60 border border-indigo-100 p-3.5 space-y-1">' +
+              '<p class="font-extrabold text-indigo-950">학종 준비 포인트</p>' +
+              '<p class="text-slate-700 leading-relaxed">' + it.hakjong + '</p>' +
+            '</div>' +
+            '<div class="rounded-2xl bg-amber-50/70 border border-amber-200/80 p-3.5 space-y-1">' +
+              '<p class="font-extrabold text-amber-950">세특 작성·탐구 방향</p>' +
+              '<p class="text-slate-800 leading-relaxed">' + it.setek + '</p>' +
+            '</div>' +
+          '</div>' +
+          '<div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-1.5 text-xs">' +
+            '<p class="font-extrabold text-slate-900">최근 3년 입시결과 경향 및 반영 기준</p>' +
+            '<p class="text-slate-700 leading-relaxed"><span class="font-bold text-slate-900">• 3개년 경향:</span> ' + it.trend3y + '</p>' +
+            '<p class="text-slate-700 leading-relaxed"><span class="font-bold text-slate-900">• 반영 기준:</span> ' + it.criteria + '</p>' +
+            (isExpanded
+              ? '<div class="mt-2 pt-2 border-t border-slate-200 bg-white rounded-xl p-3 text-slate-800 whitespace-pre-line leading-relaxed font-medium">' +
+                  buildAnalysisSummary(it, stats) +
+                '</div>'
+              : '') +
+          '</div>';
         grid.appendChild(card);
       });
     }
 
-    function addToPortfolio6(id) {
-      if (portfolio6.some(function(p) { return p.id === id; })) return;
-      if (portfolio6.length >= 6) {
-        alert('수시 원서는 최대 6장까지 담을 수 있습니다. 기존 카드를 삭제한 뒤 추가해 주세요.');
+    function togglePortfolio(id) {
+      var idx = -1;
+      for (var i = 0; i < state.portfolio.length; i++) {
+        if (state.portfolio[i].id === id) { idx = i; break; }
+      }
+      if (idx !== -1) {
+        state.portfolio.splice(idx, 1);
+      } else {
+        if (state.portfolio.length >= 6) {
+          alert('수시 지원 카드는 최대 6장까지만 담을 수 있습니다.');
+          return;
+        }
+        var found = latestFreeItems.find(function(x) { return x.id === id; });
+        if (found) state.portfolio.push(found);
+      }
+      renderPortfolio();
+      renderFreeMajorSearch();
+    }
+
+    function clearPortfolio() {
+      state.portfolio = [];
+      renderPortfolio();
+      renderFreeMajorSearch();
+    }
+
+    function renderPortfolio() {
+      document.getElementById('portfolio-count-badge').textContent = state.portfolio.length + ' / 6';
+      var list = document.getElementById('portfolio-list');
+
+      if (state.portfolio.length === 0) {
+        list.innerHTML =
+          '<div class="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 text-center space-y-1 my-4">' +
+            '<p class="text-xs font-bold text-slate-300">아직 담은 수시 카드가 없습니다.</p>' +
+            '<p class="text-[11px] text-slate-500">대학 카드의 [☆ 6장 담기]를 눌러 수시 6장 조합을 만들어 보세요.</p>' +
+          '</div>';
         return;
       }
-      var found = SUSI_LIST.find(function(x) { return x.id === id; });
-      if (!found) return;
-      portfolio6.push(found);
-      renderSusiUniversities();
-      renderPortfolio6();
-    }
 
-    function removeFromPortfolio6(idx) {
-      portfolio6.splice(idx, 1);
-      renderSusiUniversities();
-      renderPortfolio6();
-    }
-
-    function clearPortfolio6() {
-      portfolio6 = [];
-      renderSusiUniversities();
-      renderPortfolio6();
-    }
-
-    function autoFillPortfolio6() {
-      var naesin = parseFloat(document.getElementById('s-naesin').value) || 2.35;
-      var candidates = SUSI_LIST.filter(function(item) { return item.cut >= naesin - 0.55; });
-      portfolio6 = candidates.slice(0, 6);
-      renderSusiUniversities();
-      renderPortfolio6();
-    }
-
-    function renderPortfolio6() {
-      var naesin = parseFloat(document.getElementById('s-naesin').value) || 2.35;
-      document.getElementById('portfolio-count').textContent = portfolio6.length;
-      var grid = document.getElementById('portfolio-slots-grid');
-      grid.innerHTML = '';
-
-      for (var i = 0; i < 6; i++) {
-        var item = portfolio6[i];
-        var slot = document.createElement('div');
-        if (item) {
-          var tier = getMatchTier(naesin, item.cut);
-          slot.className = 'rounded-2xl bg-emerald-50/60 border border-emerald-200 p-4 flex flex-col justify-between space-y-2';
-          slot.innerHTML =
-            '<div class="space-y-1">' +
-              '<div class="flex items-center justify-between">' +
-                '<span class="text-xs font-black text-emerald-800">카드 ' + (i + 1) + '</span>' +
-                '<span class="px-2 py-0.5 rounded-md border text-[11px] font-extrabold ' + tier.cls + '">' + tier.label + ' · ' + item.track + '</span>' +
-              '</div>' +
-              '<p class="text-sm font-black text-slate-900">' + item.name + '</p>' +
-              '<p class="text-xs text-slate-700">' + item.title + ' (기준 ~' + item.cut.toFixed(2) + ')</p>' +
+      list.innerHTML = '';
+      state.portfolio.forEach(function(it, i) {
+        var cutText = state.gradeScale === 5 ? (it.cut5.toFixed(2) + '등급(5등급제)') : (it.cut9.toFixed(2) + '등급(9등급제)');
+        var row = document.createElement('div');
+        row.className = 'rounded-2xl bg-slate-800/90 border border-slate-700/80 px-3.5 py-2.5 flex items-center justify-between gap-2';
+        row.innerHTML =
+          '<div class="min-w-0">' +
+            '<div class="flex items-center gap-1.5">' +
+              '<span class="text-[11px] font-black text-emerald-400">' + (i + 1) + '장</span>' +
+              '<span class="text-xs font-extrabold text-white truncate">' + it.univ + ' ' + it.major + '</span>' +
             '</div>' +
-            '<button type="button" onclick="removeFromPortfolio6(' + i + ')" class="self-end text-[11px] font-bold text-rose-600 hover:underline cursor-pointer">삭제</button>';
-        } else {
-          slot.className = 'rounded-2xl border-2 border-dashed border-slate-200 p-4 flex flex-col items-center justify-center text-center min-h-[112px] text-xs text-slate-400';
-          slot.innerHTML = '<span class="font-extrabold text-slate-500">카드 ' + (i + 1) + ' 빈 슬롯</span><span class="text-[11px] mt-0.5">위 대학 카드에서 [+ 담기] 선택</span>';
-        }
-        grid.appendChild(slot);
-      }
+            '<p class="text-[11px] text-slate-400 truncate">예상컷 ' + cutText + '</p>' +
+          '</div>' +
+          '<button type="button" onclick="togglePortfolio(\'' + it.id.replace(/'/g, "\\'") + '\')" class="text-xs text-slate-400 hover:text-rose-400 font-bold cursor-pointer shrink-0">삭제</button>';
+        list.appendChild(row);
+      });
     }
 
-    // ==================== 4. 수시 6장 포트폴리오 아래 별도 AI 기능 ====================
-    async function runSusiAiFeature(mode) {
-      var naesin = (parseFloat(document.getElementById('s-naesin').value) || 2.35).toFixed(2);
-      var major = (document.getElementById('s-major').value || '희망 전공').trim();
-      var memo = (document.getElementById('ai-susi-memo').value || '특이사항 없음').trim();
-      var box = document.getElementById('ai-susi-result-box');
-
-      var pSummary = portfolio6.length > 0
-        ? portfolio6.map(function(p, idx) {
-            var t = getMatchTier(parseFloat(naesin), p.cut);
-            return (idx + 1) + '. ' + p.name + ' ' + p.title + '(' + p.track + ', 기준 ~' + p.cut.toFixed(2) + ', ' + t.label + ')';
-          }).join('\n')
-        : '아직 6장 포트폴리오에 담긴 대학이 없습니다.';
-
-      if (!aiConfig.apiKey) {
-        if (mode === 'balance') {
-          box.textContent = '🤖 [기본 모드 · 수시 6장 균형 진단] 평균 내신 ' + naesin + '등급 · 희망 전공(' + major + ')\n\n' +
-            '현재 담은 카드:\n' + pSummary + '\n\n' +
-            '• 권장 황금 비율은 [상향 2장 + 적정 2~3장 + 안정 1~2장]입니다.\n' +
-            '• 6장 모두 수능 최저가 높은 전형이나 면접 일정이 겹치는 전형으로 채우지 않도록 대학별 고사(면접·논술) 날짜를 반드시 분산 배치하세요.\n' +
-            '• 상단 [⚙️ AI API 키 설정]에 Gemini 키를 연결하시면 담은 6개 대학 조합의 실제 합격 전략을 생성형 AI가 정밀 분석해 드립니다.';
-        } else if (mode === 'recommend') {
-          box.textContent = '🎯 [기본 모드 · 내신 ' + naesin + '등급 추천 6장 구성]\n' +
-            '• 상향(2장): ' + (parseFloat(naesin) - 0.35).toFixed(2) + '등급대 학생부종합전형(서류형/면접형)으로 세특 강점 승부\n' +
-            '• 적정(2장): ' + naesin + '등급대 학생부교과(수능 최저 적용) 전형으로 실질 컷 하락 노리기\n' +
-            '• 안정(2장): ' + (parseFloat(naesin) + 0.35).toFixed(2) + '등급대 교과·학종 전형 확보로 수시 납치 및 전원 탈락 방지';
-        } else {
-          box.textContent = '📝 [기본 모드 · 면접 및 세특 보완 체크리스트]\n' +
-            '• 학생부종합전형 지원 카드에는 희망 전공(' + major + ')과 연결되는 심화 탐구 보고서·독서 후속 활동이 교과 세특에 최소 3과목 이상 드러나야 유리합니다.\n' +
-            '• 면접형 전형 카드가 포함되어 있다면 각 대학의 면접일과 수능 직후 일정을 확인하고, 대표 탐구 주제 2개에 대한 1분 요약 답변을 준비하세요.';
-        }
+    function copyPortfolioText() {
+      if (state.portfolio.length === 0) {
+        alert('먼저 카드에서 [☆ 6장 담기]로 대학·학과를 담아주세요.');
         return;
       }
-
-      var btnMap = { balance: 'ai-btn-balance', recommend: 'ai-btn-recommend', prep: 'ai-btn-prep' };
-      var btn = document.getElementById(btnMap[mode]);
-      var origLabel = btn.textContent;
-      btn.disabled = true;
-      btn.textContent = '⏳ AI 분석 중...';
-      box.textContent = '연결된 AI가 수시 6장 포트폴리오와 내신 등급을 정밀 분석하고 있습니다...';
-
-      try {
-        var sys = '당신은 대한민국 대입 수시 컨설팅 전문가입니다. 수험생의 소수점 내신과 수시 6장 포트폴리오를 보고 핵심 전략을 명확한 불릿 4~5줄로 제시하세요.';
-        var taskDesc = mode === 'balance'
-          ? '현재 담은 수시 6장 포트폴리오의 상향·적정·안정 균형, 교과/학종 비율, 위험 요소와 수정 제안을 진단해 주세요.'
-          : (mode === 'recommend'
-            ? '이 학생의 내신과 희망 전공에 가장 이상적인 상향 2장·적정 2장·안정 2장 대학 및 전형 조합을 추천해 주세요.'
-            : '이 수시 6장 지원을 성공시키기 위해 남은 기간 보완해야 할 세특 키워드와 서류 기반 면접 핵심 대비 포인트를 알려주세요.');
-
-        var usr = '평균 내신: ' + naesin + '등급\n희망 전공: ' + major + '\n학생 특이사항 메모: ' + memo + '\n\n[현재 수시 6장 포트폴리오]\n' + pSummary + '\n\n요청사항: ' + taskDesc;
-        box.textContent = await callGenerativeAI(sys, usr);
-      } catch (err) {
-        box.textContent = '⚠️ AI 호출 오류: ' + err.message;
-      } finally {
-        btn.disabled = false;
-        btn.textContent = origLabel;
-      }
-    }
-
-    function copySusiAiOutput() {
-      var text = (document.getElementById('ai-susi-result-box').textContent || '').trim();
-      if (!text) return;
+      var lines = ['[수능애 수시 6장 · 3개년 경향/반영기준 요약]', document.getElementById('portfolio-summary-line').textContent, ''];
+      state.portfolio.forEach(function(it, i) {
+        lines.push((i + 1) + '. ' + it.univ + ' ' + it.major + ' (5등급제 ' + it.cut5.toFixed(2) + ' / 9등급제 ' + it.cut9.toFixed(2) + ')');
+        lines.push('   - 3개년 경향: ' + it.trend3y);
+        lines.push('   - 반영 기준: ' + it.criteria);
+        lines.push('   - 세특 방향: ' + it.setek);
+      });
+      var text = lines.join('\n');
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(function() {
-          alert('AI 수시 진단 결과가 복사되었습니다.');
+          alert('수시 6장 및 3개년 경향/반영기준 요약이 복사되었습니다.');
         });
+      } else {
+        prompt('아래 내용을 복사해 사용하세요:', text);
       }
     }
 
-    syncAiStatusBadge();
-    renderSusiUniversities();
-    renderPortfolio6();
+    renderGpaInputs();
+    updateGpaDisplayAndPortfolio();
+    renderFreeMajorSearch();
   </script>
 </body>
 </html>
