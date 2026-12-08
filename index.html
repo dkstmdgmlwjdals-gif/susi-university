@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>수능애 · AI 수시 등급별 대학분석기</title>
+  <title>수능애 · 수시 등급별 대학분석 &amp; 수시 6장 포트폴리오</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <style>
@@ -12,18 +12,23 @@
       background-color: #F4F6FB;
       color: #0F172A;
     }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+  <!-- 상단 헤더 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white font-black text-sm flex items-center justify-center shadow-sm">
-          수시AI
+          수시
         </div>
         <div>
-          <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">수능애 AI 수시 등급별 대학분석</h1>
-          <p class="text-[11px] text-slate-500">소수점 내신 등급별 지원 가능 대학 &amp; Gemini/OpenAI 수시 6장 포트폴리오 전략</p>
+          <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">수능애 수시 등급별 대학분석기</h1>
+          <p class="text-[11px] text-slate-500">소수점 내신 등급별 지원 가능 대학 · 수시 6장 지원 포트폴리오 · 하단 AI 심층 컨설팅</p>
         </div>
       </div>
 
@@ -31,69 +36,167 @@
         <button type="button" onclick="openApiKeyModal()" id="api-status-btn" class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-extrabold transition cursor-pointer">
           ⚙️ AI API 키 설정 (기본모드)
         </button>
-        <a href="https://go-university.vercel.app/" class="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-extrabold transition">정시 분석기</a>
-        <a href="https://hakjong-guide.vercel.app/" class="px-3 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-extrabold transition">학종·세특</a>
-        <a href="https://jymain.vercel.app/" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold transition">← 통합 포털</a>
+        <a href="https://go-university.vercel.app/" class="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-extrabold transition">
+          정시 분석기
+        </a>
+        <a href="https://hakjong-guide.vercel.app/" class="px-3 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-extrabold transition">
+          학종·세특
+        </a>
+        <a href="https://jymain.vercel.app/" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold transition">
+          ← 통합 포털로
+        </a>
       </div>
     </div>
   </header>
 
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-    <section class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-5">
+    <!-- ==================== 1. 원래 수시 내신·조건 입력 창 ==================== -->
+    <section class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4 no-print">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
         <div>
-          <span class="px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-extrabold">수시 내신 입력</span>
-          <h2 class="text-base sm:text-lg font-black text-slate-900 mt-1">소수점 평균 내신 및 희망 학과 입력</h2>
+          <span class="px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-extrabold">학생부 성적 &amp; 지원 조건</span>
+          <h2 class="text-base sm:text-lg font-black text-slate-900 mt-1">평균 내신 등급 및 전형 조건 입력</h2>
         </div>
-        <span id="naesin-badge" class="px-3 py-1.5 rounded-full bg-emerald-600 text-white text-xs font-black">내신 2.35등급</span>
+        <div class="flex items-center gap-2">
+          <span id="naesin-summary-badge" class="px-3.5 py-1.5 rounded-full bg-emerald-600 text-white text-xs font-black">평균 내신 2.35등급</span>
+        </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         <div>
           <label class="block text-xs font-extrabold text-slate-700 mb-1">평균 내신 등급 (소수점)</label>
-          <input id="s-naesin" type="number" step="0.01" min="1.00" max="9.00" value="2.35" oninput="analyzeSusi()" class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-black" />
+          <input id="s-naesin" type="number" step="0.01" min="1.00" max="9.00" value="2.35" oninput="renderSusiUniversities()" class="w-full rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-600 focus:outline-none px-3.5 py-2.5 text-sm font-black text-slate-900" />
         </div>
+
         <div>
-          <label class="block text-xs font-extrabold text-slate-700 mb-1">수능 최저 충족 수준</label>
-          <select id="s-min" onchange="analyzeSusi()" class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs sm:text-sm font-bold">
-            <option value="2합4이내">2합 4 이내 충족 가능</option>
-            <option value="2합5~6" selected>2합 5~6 충족 가능</option>
-            <option value="2합7~8">2합 7~8 충족 가능</option>
-            <option value="최저미적용">수능 최저 미적용 선호</option>
+          <label class="block text-xs font-extrabold text-slate-700 mb-1">전형 유형 필터</label>
+          <select id="s-type-filter" onchange="renderSusiUniversities()" class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-900">
+            <option value="all" selected>전체 전형 (교과·학종·논술)</option>
+            <option value="교과">학생부교과전형</option>
+            <option value="학종">학생부종합전형</option>
+            <option value="논술">논술전형</option>
           </select>
         </div>
+
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 mb-1">수능 최저 충족 수준</label>
+          <select id="s-min-filter" onchange="renderSusiUniversities()" class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-900">
+            <option value="all" selected>전체 보기</option>
+            <option value="no-min">수능 최저 미적용만</option>
+            <option value="has-min">수능 최저 적용만</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 mb-1">희망 지역</label>
+          <select id="s-region-filter" onchange="renderSusiUniversities()" class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-900">
+            <option value="all" selected>전국 전체</option>
+            <option value="서울">서울권</option>
+            <option value="수도권">경기·인천 수도권</option>
+            <option value="지방거점">지방거점국립대</option>
+          </select>
+        </div>
+
         <div>
           <label class="block text-xs font-extrabold text-slate-700 mb-1">희망 전공 / 학과</label>
-          <input id="s-major" type="text" placeholder="예: 간호학과, 전자공학, 경영, 경찰행정" class="w-full rounded-2xl border border-slate-200 px-3.5 py-2.5 text-xs sm:text-sm font-bold" />
+          <input id="s-major" type="text" placeholder="예: 간호학과 / 전자공학 / 경영" class="w-full rounded-2xl border border-slate-200 focus:border-emerald-600 focus:outline-none px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-900" />
         </div>
-        <div class="flex items-end">
-          <button type="button" id="ai-susi-btn" onclick="runAiSusiConsulting()" class="w-full py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-black shadow-sm transition cursor-pointer">
-            🤖 AI 수시 6장 포트폴리오 설계
+      </div>
+    </section>
+
+    <!-- ==================== 2. 원래 수시 지원 가능 대학 리스트 ==================== -->
+    <section class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base sm:text-lg font-black text-slate-900">내신 등급별 수시 지원 가능 대학</h2>
+          <p class="text-xs text-slate-500">대학 카드의 [+ 6장 담기]를 누르면 아래 수시 6장 포트폴리오에 추가됩니다.</p>
+        </div>
+        <span id="susi-univ-count" class="text-xs font-extrabold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full">추천 0개 전형</span>
+      </div>
+
+      <div id="susi-univ-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ==================== 3. 원래 수시 6장 포트폴리오 창 ==================== -->
+    <section class="bg-white rounded-3xl border-2 border-emerald-200 p-5 sm:p-6 shadow-xs space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-lg bg-emerald-600 text-white text-[11px] font-black">수시 원서 6장 설계</span>
+          <h2 class="text-base sm:text-lg font-black text-slate-900 mt-1">나의 수시 6장 지원 포트폴리오 (<span id="portfolio-count">0</span> / 6장)</h2>
+        </div>
+        <div class="flex items-center gap-2 no-print">
+          <button type="button" onclick="autoFillPortfolio6()" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-extrabold cursor-pointer">
+            ✨ 현재 내신 기준 6장 자동 채우기
+          </button>
+          <button type="button" onclick="clearPortfolio6()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-600 text-xs font-extrabold cursor-pointer">
+            전체 비우기
+          </button>
+          <button type="button" onclick="window.print()" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold cursor-pointer">
+            🖨️ 인쇄 / PDF
           </button>
         </div>
       </div>
 
-      <!-- AI 수시 6장 컨설팅 출력 창 -->
-      <div id="ai-susi-box" class="hidden rounded-2xl bg-gradient-to-r from-slate-900 via-emerald-950 to-teal-950 text-white p-5 space-y-2 text-xs sm:text-sm leading-relaxed whitespace-pre-line"></div>
+      <!-- 6개 슬롯 그리드 -->
+      <div id="portfolio-slots-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
     </section>
 
-    <section class="space-y-3">
-      <div class="flex items-center justify-between">
-        <h2 class="text-base sm:text-lg font-black text-slate-900">내신 등급대별 수시 지원 가능 대학</h2>
-        <span id="susi-count-label" class="text-xs font-bold text-slate-500">총 0개 대학</span>
+    <!-- ==================== 4. 수시 6장 포트폴리오 아래 별도 AI 기능 섹션 ==================== -->
+    <section class="bg-gradient-to-br from-slate-900 via-emerald-950 to-teal-950 text-white rounded-3xl border border-emerald-800/60 p-5 sm:p-7 shadow-md space-y-5 no-print">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-lg bg-emerald-400 text-slate-950 text-[11px] font-black">AI 수시 컨설팅</span>
+            <span id="ai-section-mode-label" class="text-xs font-bold text-emerald-200">기본 분석 모드 · API 키 연결 시 생성형 AI 심층 진단</span>
+          </div>
+          <h2 class="text-base sm:text-xl font-black text-white mt-1">🤖 AI 수시 6장 포트폴리오 진단 &amp; 합격 전략</h2>
+          <p class="text-xs text-slate-300 mt-0.5">위 수시 6장 포트폴리오에 담은 대학·전형과 내신 등급을 AI가 종합 분석해 드립니다.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="ai-btn-balance" onclick="runSusiAiFeature('balance')" class="px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-black shadow-sm transition cursor-pointer">
+            🤖 AI 6장 균형·합격 진단
+          </button>
+          <button type="button" id="ai-btn-recommend" onclick="runSusiAiFeature('recommend')" class="px-4 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-extrabold transition cursor-pointer">
+            🎯 AI 상향·적정·안정 추천
+          </button>
+          <button type="button" id="ai-btn-prep" onclick="runSusiAiFeature('prep')" class="px-4 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-extrabold transition cursor-pointer">
+            📝 AI 면접·세특 보완 포인트
+          </button>
+        </div>
       </div>
-      <div id="susi-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+      <!-- 추가 메모 입력 (선택) -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+        <div class="md:col-span-9">
+          <input id="ai-susi-memo" type="text" placeholder="학생 특이사항 입력 (선택) — 예: 수학·과학 내신 1등급대 강세, 동아리·세특 우수, 수능 최저 2합 5 가능" class="w-full rounded-2xl bg-white/10 border border-white/15 focus:border-emerald-400 focus:outline-none px-4 py-2.5 text-xs sm:text-sm text-white placeholder-slate-400" />
+        </div>
+        <div class="md:col-span-3">
+          <button type="button" onclick="copySusiAiOutput()" class="w-full py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-emerald-200 text-xs font-extrabold transition cursor-pointer">
+            📋 AI 진단 결과 복사
+          </button>
+        </div>
+      </div>
+
+      <!-- AI 결과 출력창 -->
+      <div id="ai-susi-result-box" class="rounded-2xl bg-black/30 border border-white/10 p-4 sm:p-5 text-xs sm:text-sm text-slate-100 leading-relaxed whitespace-pre-line min-h-[110px]">
+        위 수시 6장 포트폴리오에 지원 희망 대학을 담으신 뒤, 상단의 [🤖 AI 6장 균형·합격 진단], [🎯 AI 상향·적정·안정 추천], [📝 AI 면접·세특 보완 포인트] 버튼을 눌러보세요.
+      </div>
     </section>
   </main>
 
+  <footer class="bg-white border-t border-slate-200 py-5 text-center text-xs text-slate-500 no-print">
+    수능애 수시 등급별 대학분석 &amp; 수시 6장 포트폴리오 · 전형별 입시요강과 모집단위별 반영비율을 최종 확인하세요.
+  </footer>
+
   <!-- API 키 설정 모달 -->
-  <div id="api-key-modal" onclick="if(event.target===this) closeApiKeyModal()" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="api-key-modal" onclick="if(event.target===this) closeApiKeyModal()" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
       <div class="flex items-start justify-between border-b border-slate-100 pb-3">
         <div>
           <span class="px-2.5 py-0.5 rounded-lg bg-amber-100 text-amber-900 text-[11px] font-extrabold">생성형 AI API 연결</span>
           <h3 class="text-lg font-black text-slate-900 mt-1">Gemini / OpenAI API 키 설정</h3>
-          <p class="text-[11px] text-slate-500 mt-0.5">브라우저 로컬에 저장되어 수능애 분석기 전체에서 함께 쓰입니다.</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">브라우저 로컬에 저장되어 학종·정시·수시 페이지에서 함께 작동합니다.</p>
         </div>
         <button type="button" onclick="closeApiKeyModal()" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-sm cursor-pointer">✕</button>
       </div>
@@ -131,12 +234,16 @@
 
     function syncAiStatusBadge() {
       var btn = document.getElementById('api-status-btn');
+      var lbl = document.getElementById('ai-section-mode-label');
       if (aiConfig.apiKey) {
-        btn.textContent = '🟢 ' + (aiConfig.provider === 'openai' ? 'OpenAI 연결됨' : 'Gemini AI 연결됨');
+        var name = aiConfig.provider === 'openai' ? 'OpenAI 연결됨' : 'Gemini AI 연결됨';
+        btn.textContent = '🟢 ' + name;
         btn.className = 'px-3 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-xs font-extrabold transition cursor-pointer';
+        lbl.textContent = '✨ ' + name + ' · 실제 생성형 AI 컨설팅 활성화';
       } else {
         btn.textContent = '⚙️ AI API 키 설정 (기본모드)';
         btn.className = 'px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-extrabold transition cursor-pointer';
+        lbl.textContent = '기본 분석 모드 · API 키 연결 시 생성형 AI 심층 진단';
       }
     }
 
@@ -187,96 +294,235 @@
       }
     }
 
-    var SUSI_DB = [
-      { name: '서울대학교', type: '학생부종합(일반/지균)', cut: 1.35, min: '지균 3합 7' },
-      { name: '연세대학교', type: '추천형(교과) / 활동우수형(학종)', cut: 1.55, min: '활동우수 2합 4~5' },
-      { name: '고려대학교', type: '학교추천(교과) / 학업우수(학종)', cut: 1.65, min: '학교추천 3합 7' },
-      { name: '성균관대학교', type: '학교장추천 / 융합형·탐구형', cut: 1.85, min: '교과 3합 6~7' },
-      { name: '한양대학교', type: '추천형(교과) / 서류형(학종)', cut: 1.95, min: '추천형 3합 7' },
-      { name: '중앙대학교', type: '지역균형(교과) / CAU융합형', cut: 2.15, min: '교과 3합 7' },
-      { name: '경희대학교', type: '지역균형(교과) / 네오르네상스', cut: 2.25, min: '교과 2합 5' },
-      { name: '한국외국어대학교', type: '학교장추천 / 면접형·서류형', cut: 2.45, min: '교과 2합 4' },
-      { name: '건국대학교', type: 'KU지역균형 / KU자기추천', cut: 2.45, min: '학종 최저 미적용' },
-      { name: '동국대학교', type: '학교장추천인재 / Do Dream', cut: 2.65, min: '교과·학종 최저 미적용' },
-      { name: '홍익대학교', type: '학교장추천자 / 미술·공학학종', cut: 2.65, min: '교과 3합 7~8' },
-      { name: '국민대학교', type: '교과성적우수자 / 국민프런티어', cut: 2.95, min: '교과 2합 5~6' },
-      { name: '숭실대학교', type: '학생부우수자 / SSU미래인재', cut: 3.05, min: '교과 2합 5~6' },
-      { name: '세종대학교', type: '지역균형 / 세종창의인재', cut: 3.15, min: '교과 2합 6~7' },
-      { name: '아주대학교', type: '고교추천 / ACE전형(학종)', cut: 3.15, min: '교과 2합 5' },
-      { name: '인하대학교', type: '지역균형 / 인하미래인재', cut: 3.25, min: '교과 2합 6' },
-      { name: '단국대학교(죽전)', type: '지역균형선발 / DKU인재', cut: 3.35, min: '교과 2합 6' },
-      { name: '가천대학교', type: '학생부우수자 / 가천바람개비', cut: 3.75, min: '교과 2합 6~7' },
-      { name: '경기대학교', type: '교과성적우수자 / KGU학생부종합', cut: 4.15, min: '교과 2합 7' },
-      { name: '인천대학교', type: '교과성적우수자 / 자기추천', cut: 3.85, min: '교과 2합 7' },
-      { name: '수원대학교', type: '고교추천 / 교과우수', cut: 4.75, min: '최저 미적용 다수' }
+    // ==================== 원래 수시 대학 데이터 & 6장 포트폴리오 ====================
+    var SUSI_LIST = [
+      { id: 'snu-1', name: '서울대학교', track: '학종', title: '일반전형 / 지역균형', region: '서울', cut: 1.35, hasMin: true, minDesc: '지균 3합 7 / 일반 미적용' },
+      { id: 'yonsei-1', name: '연세대학교', track: '교과', title: '추천형 (학생부교과)', region: '서울', cut: 1.45, hasMin: true, minDesc: '인문 2합 4 / 자연 2합 5' },
+      { id: 'yonsei-2', name: '연세대학교', track: '학종', title: '활동우수형 (면접형)', region: '서울', cut: 1.75, hasMin: true, minDesc: '인문 2합 4 / 자연 2합 5' },
+      { id: 'korea-1', name: '고려대학교', track: '교과', title: '학교추천전형', region: '서울', cut: 1.55, hasMin: true, minDesc: '3합 7 (탐구 1과목)' },
+      { id: 'korea-2', name: '고려대학교', track: '학종', title: '학업우수전형', region: '서울', cut: 1.85, hasMin: true, minDesc: '4합 8 (탐구 평균)' },
+      { id: 'sogang-1', name: '서강대학교', track: '학종', title: '일반(학생부종합)', region: '서울', cut: 2.05, hasMin: false, minDesc: '수능 최저 미적용' },
+      { id: 'skku-1', name: '성균관대학교', track: '교과', title: '학교장추천전형', region: '서울', cut: 1.75, hasMin: true, minDesc: '3합 6~7' },
+      { id: 'skku-2', name: '성균관대학교', track: '학종', title: '탐구형 / 융합형', region: '서울', cut: 2.05, hasMin: false, minDesc: '수능 최저 미적용 (일부 제외)' },
+      { id: 'hanyang-1', name: '한양대학교', track: '교과', title: '추천형 (학생부교과)', region: '서울', cut: 1.80, hasMin: true, minDesc: '3합 7' },
+      { id: 'hanyang-2', name: '한양대학교', track: '학종', title: '서류형 / 면접형', region: '서울', cut: 2.10, hasMin: false, minDesc: '수능 최저 미적용' },
+      { id: 'cau-1', name: '중앙대학교', track: '교과', title: '지역균형전형', region: '서울', cut: 1.95, hasMin: true, minDesc: '3합 7' },
+      { id: 'cau-2', name: '중앙대학교', track: '학종', title: 'CAU융합형 / 탐구형', region: '서울', cut: 2.30, hasMin: false, minDesc: '수능 최저 미적용' },
+      { id: 'khu-1', name: '경희대학교', track: '교과', title: '지역균형전형', region: '서울', cut: 2.05, hasMin: true, minDesc: '2합 5' },
+      { id: 'khu-2', name: '경희대학교', track: '학종', title: '네오르네상스전형', region: '서울', cut: 2.40, hasMin: false, minDesc: '수능 최저 미적용' },
+      { id: 'hufs-1', name: '한국외국어대학교', track: '교과', title: '학교장추천전형', region: '서울', cut: 2.25, hasMin: true, minDesc: '2합 4' },
+      { id: 'konkuk-1', name: '건국대학교', track: '교과', title: 'KU지역균형', region: '서울', cut: 2.25, hasMin: false, minDesc: '수능 최저 미적용' },
+      { id: 'konkuk-2', name: '건국대학교', track: '학종', title: 'KU자기추천', region: '서울', cut: 2.55, hasMin: false, minDesc: '수능 최저 미적용 · 면접' },
+      { id: 'dongguk-1', name: '동국대학교', track: '교과', title: '학교장추천인재', region: '서울', cut: 2.40, hasMin: false, minDesc: '수능 최저 미적용' },
+      { id: 'dongguk-2', name: '동국대학교', track: '학종', title: 'Do Dream 전형', region: '서울', cut: 2.75, hasMin: false, minDesc: '수능 최저 미적용 · 면접' },
+      { id: 'hongik-1', name: '홍익대학교', track: '교과', title: '학교장추천자', region: '서울', cut: 2.45, hasMin: true, minDesc: '3합 7~8' },
+      { id: 'kookmin-1', name: '국민대학교', track: '교과', title: '교과성적우수자', region: '서울', cut: 2.75, hasMin: true, minDesc: '2합 5~6' },
+      { id: 'kookmin-2', name: '국민대학교', track: '학종', title: '국민프런티어', region: '서울', cut: 3.10, hasMin: false, minDesc: '수능 최저 미적용 · 면접' },
+      { id: 'ssu-1', name: '숭실대학교', track: '교과', title: '학생부우수자', region: '서울', cut: 2.80, hasMin: true, minDesc: '2합 5~6' },
+      { id: 'sejong-1', name: '세종대학교', track: '교과', title: '지역균형전형', region: '서울', cut: 2.90, hasMin: true, minDesc: '2합 6~7' },
+      { id: 'ajou-1', name: '아주대학교', track: '교과', title: '고교추천전형', region: '수도권', cut: 2.85, hasMin: true, minDesc: '2합 5' },
+      { id: 'ajou-2', name: '아주대학교', track: '학종', title: 'ACE전형', region: '수도권', cut: 3.25, hasMin: false, minDesc: '수능 최저 미적용 (의약 제외)' },
+      { id: 'inha-1', name: '인하대학교', track: '교과', title: '지역균형전형', region: '수도권', cut: 2.95, hasMin: true, minDesc: '2합 6' },
+      { id: 'dankook-1', name: '단국대학교(죽전)', track: '교과', title: '지역균형선발', region: '수도권', cut: 3.15, hasMin: true, minDesc: '2합 6' },
+      { id: 'gachon-1', name: '가천대학교', track: '교과', title: '학생부우수자', region: '수도권', cut: 3.55, hasMin: true, minDesc: '2합 6~7' },
+      { id: 'gachon-2', name: '가천대학교', track: '논술', title: '논술우수자전형', region: '수도권', cut: 4.60, hasMin: true, minDesc: '1개 영역 3등급 이내' },
+      { id: 'pusan-1', name: '부산대학교', track: '교과', title: '학생부교과전형', region: '지방거점', cut: 2.75, hasMin: true, minDesc: '2합 5~6' },
+      { id: 'knu-1', name: '경북대학교', track: '교과', title: '교과우수자전형', region: '지방거점', cut: 2.85, hasMin: true, minDesc: '2합 5~6' },
+      { id: 'kyonggi-1', name: '경기대학교', track: '교과', title: '교과성적우수자', region: '수도권', cut: 3.95, hasMin: true, minDesc: '2합 7' },
+      { id: 'suwon-1', name: '수원대학교', track: '교과', title: '고교추천 / 교과우수', region: '수도권', cut: 4.55, hasMin: false, minDesc: '최저 미적용 전형 다수' }
     ];
 
-    function analyzeSusi() {
-      var val = parseFloat(document.getElementById('s-naesin').value) || 2.35;
-      document.getElementById('naesin-badge').textContent = '내신 ' + val.toFixed(2) + '등급';
+    var portfolio6 = [];
 
-      var filtered = SUSI_DB.filter(function(u) {
-        return u.cut >= val - 0.55;
+    function getMatchTier(naesin, cut) {
+      var diff = naesin - cut;
+      if (diff <= -0.15) return { label: '안정', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+      if (diff <= 0.20) return { label: '적정', cls: 'bg-blue-50 text-blue-700 border-blue-200' };
+      return { label: '상향', cls: 'bg-amber-50 text-amber-800 border-amber-200' };
+    }
+
+    function renderSusiUniversities() {
+      var naesin = parseFloat(document.getElementById('s-naesin').value) || 2.35;
+      var typeF = document.getElementById('s-type-filter').value;
+      var minF = document.getElementById('s-min-filter').value;
+      var regF = document.getElementById('s-region-filter').value;
+
+      document.getElementById('naesin-summary-badge').textContent = '평균 내신 ' + naesin.toFixed(2) + '등급';
+
+      var filtered = SUSI_LIST.filter(function(item) {
+        if (typeF !== 'all' && item.track !== typeF) return false;
+        if (minF === 'no-min' && item.hasMin) return false;
+        if (minF === 'has-min' && !item.hasMin) return false;
+        if (regF !== 'all' && item.region !== regF) return false;
+        return item.cut >= naesin - 0.65;
       });
 
-      document.getElementById('susi-count-label').textContent = '추천 ' + filtered.length + '개 대학';
-      var grid = document.getElementById('susi-grid');
+      document.getElementById('susi-univ-count').textContent = '추천 ' + filtered.length + '개 전형';
+      var grid = document.getElementById('susi-univ-grid');
       grid.innerHTML = '';
 
-      filtered.forEach(function(u) {
-        var diff = val - u.cut;
-        var tag = diff <= -0.15 ? '교과 적정·안정' : (diff <= 0.2 ? '교과/학종 적정' : '학종·면접 상향권');
-        var cls = diff <= -0.15 ? 'bg-emerald-50 text-emerald-700' : (diff <= 0.2 ? 'bg-blue-50 text-blue-700' : 'bg-purple-50 text-purple-700');
+      filtered.forEach(function(item) {
+        var tier = getMatchTier(naesin, item.cut);
+        var added = portfolio6.some(function(p) { return p.id === item.id; });
 
         var card = document.createElement('div');
-        card.className = 'rounded-3xl bg-white border border-slate-200 p-5 shadow-xs space-y-2';
+        card.className = 'rounded-3xl bg-white border border-slate-200 p-5 shadow-xs flex flex-col justify-between space-y-3';
         card.innerHTML =
-          '<div class="flex items-center justify-between">' +
-            '<span class="px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold ' + cls + '">' + tag + '</span>' +
-            '<span class="text-xs font-bold text-slate-400">기준 ~' + u.cut.toFixed(2) + '등급</span>' +
+          '<div class="space-y-2">' +
+            '<div class="flex items-center justify-between gap-2">' +
+              '<div class="flex items-center gap-1.5">' +
+                '<span class="px-2.5 py-0.5 rounded-lg border text-[11px] font-extrabold ' + tier.cls + '">' + tier.label + '</span>' +
+                '<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold">' + item.track + '</span>' +
+              '</div>' +
+              '<span class="text-xs font-bold text-slate-400">' + item.region + ' · ~' + item.cut.toFixed(2) + '</span>' +
+            '</div>' +
+            '<h3 class="text-base font-black text-slate-900">' + item.name + '</h3>' +
+            '<p class="text-xs font-extrabold text-emerald-700">' + item.title + '</p>' +
+            '<p class="text-[11px] text-slate-500">' + item.minDesc + '</p>' +
           '</div>' +
-          '<h3 class="text-base font-black text-slate-900">' + u.name + '</h3>' +
-          '<p class="text-xs font-bold text-slate-700">' + u.type + '</p>' +
-          '<p class="text-[11px] text-slate-500">수능 최저: ' + u.min + '</p>';
+          '<button type="button" onclick="addToPortfolio6(\'' + item.id + '\')" class="w-full py-2.5 rounded-2xl text-xs font-extrabold transition cursor-pointer ' +
+            (added ? 'bg-slate-100 text-slate-500' : 'bg-emerald-600 hover:bg-emerald-700 text-white') + '">' +
+            (added ? '✓ 6장 포트폴리오에 담김' : '+ 수시 6장 포트폴리오 담기') +
+          '</button>';
         grid.appendChild(card);
       });
     }
 
-    async function runAiSusiConsulting() {
-      var val = (parseFloat(document.getElementById('s-naesin').value) || 2.35).toFixed(2);
-      var minLvl = document.getElementById('s-min').value;
-      var major = (document.getElementById('s-major').value || '희망 전공').trim();
-      var box = document.getElementById('ai-susi-box');
-      var btn = document.getElementById('ai-susi-btn');
+    function addToPortfolio6(id) {
+      if (portfolio6.some(function(p) { return p.id === id; })) return;
+      if (portfolio6.length >= 6) {
+        alert('수시 원서는 최대 6장까지 담을 수 있습니다. 기존 카드를 삭제한 뒤 추가해 주세요.');
+        return;
+      }
+      var found = SUSI_LIST.find(function(x) { return x.id === id; });
+      if (!found) return;
+      portfolio6.push(found);
+      renderSusiUniversities();
+      renderPortfolio6();
+    }
 
-      box.classList.remove('hidden');
+    function removeFromPortfolio6(idx) {
+      portfolio6.splice(idx, 1);
+      renderSusiUniversities();
+      renderPortfolio6();
+    }
+
+    function clearPortfolio6() {
+      portfolio6 = [];
+      renderSusiUniversities();
+      renderPortfolio6();
+    }
+
+    function autoFillPortfolio6() {
+      var naesin = parseFloat(document.getElementById('s-naesin').value) || 2.35;
+      var candidates = SUSI_LIST.filter(function(item) { return item.cut >= naesin - 0.55; });
+      portfolio6 = candidates.slice(0, 6);
+      renderSusiUniversities();
+      renderPortfolio6();
+    }
+
+    function renderPortfolio6() {
+      var naesin = parseFloat(document.getElementById('s-naesin').value) || 2.35;
+      document.getElementById('portfolio-count').textContent = portfolio6.length;
+      var grid = document.getElementById('portfolio-slots-grid');
+      grid.innerHTML = '';
+
+      for (var i = 0; i < 6; i++) {
+        var item = portfolio6[i];
+        var slot = document.createElement('div');
+        if (item) {
+          var tier = getMatchTier(naesin, item.cut);
+          slot.className = 'rounded-2xl bg-emerald-50/60 border border-emerald-200 p-4 flex flex-col justify-between space-y-2';
+          slot.innerHTML =
+            '<div class="space-y-1">' +
+              '<div class="flex items-center justify-between">' +
+                '<span class="text-xs font-black text-emerald-800">카드 ' + (i + 1) + '</span>' +
+                '<span class="px-2 py-0.5 rounded-md border text-[11px] font-extrabold ' + tier.cls + '">' + tier.label + ' · ' + item.track + '</span>' +
+              '</div>' +
+              '<p class="text-sm font-black text-slate-900">' + item.name + '</p>' +
+              '<p class="text-xs text-slate-700">' + item.title + ' (기준 ~' + item.cut.toFixed(2) + ')</p>' +
+            '</div>' +
+            '<button type="button" onclick="removeFromPortfolio6(' + i + ')" class="self-end text-[11px] font-bold text-rose-600 hover:underline cursor-pointer">삭제</button>';
+        } else {
+          slot.className = 'rounded-2xl border-2 border-dashed border-slate-200 p-4 flex flex-col items-center justify-center text-center min-h-[112px] text-xs text-slate-400';
+          slot.innerHTML = '<span class="font-extrabold text-slate-500">카드 ' + (i + 1) + ' 빈 슬롯</span><span class="text-[11px] mt-0.5">위 대학 카드에서 [+ 담기] 선택</span>';
+        }
+        grid.appendChild(slot);
+      }
+    }
+
+    // ==================== 4. 수시 6장 포트폴리오 아래 별도 AI 기능 ====================
+    async function runSusiAiFeature(mode) {
+      var naesin = (parseFloat(document.getElementById('s-naesin').value) || 2.35).toFixed(2);
+      var major = (document.getElementById('s-major').value || '희망 전공').trim();
+      var memo = (document.getElementById('ai-susi-memo').value || '특이사항 없음').trim();
+      var box = document.getElementById('ai-susi-result-box');
+
+      var pSummary = portfolio6.length > 0
+        ? portfolio6.map(function(p, idx) {
+            var t = getMatchTier(parseFloat(naesin), p.cut);
+            return (idx + 1) + '. ' + p.name + ' ' + p.title + '(' + p.track + ', 기준 ~' + p.cut.toFixed(2) + ', ' + t.label + ')';
+          }).join('\n')
+        : '아직 6장 포트폴리오에 담긴 대학이 없습니다.';
 
       if (!aiConfig.apiKey) {
-        box.textContent = '🤖 [기본 수시 6장 전략] 평균 내신 ' + val + '등급 · 수능 최저(' + minLvl + ') 기준입니다.\n' +
-          '• 2장(적정·안정): 학생부교과전형으로 내신 컷과 수능 최저 충족 가능성이 높은 대학 확보\n' +
-          '• 3장(적정·소신): 세특·탐구 활동이 반영되는 학생부종합전형(서류형/면접형)으로 희망 학과(' + major + ') 지원\n' +
-          '• 1장(상향): 수능 최저가 있거나 면접 변별력이 큰 상위권 대학 전략 카드 활용';
+        if (mode === 'balance') {
+          box.textContent = '🤖 [기본 모드 · 수시 6장 균형 진단] 평균 내신 ' + naesin + '등급 · 희망 전공(' + major + ')\n\n' +
+            '현재 담은 카드:\n' + pSummary + '\n\n' +
+            '• 권장 황금 비율은 [상향 2장 + 적정 2~3장 + 안정 1~2장]입니다.\n' +
+            '• 6장 모두 수능 최저가 높은 전형이나 면접 일정이 겹치는 전형으로 채우지 않도록 대학별 고사(면접·논술) 날짜를 반드시 분산 배치하세요.\n' +
+            '• 상단 [⚙️ AI API 키 설정]에 Gemini 키를 연결하시면 담은 6개 대학 조합의 실제 합격 전략을 생성형 AI가 정밀 분석해 드립니다.';
+        } else if (mode === 'recommend') {
+          box.textContent = '🎯 [기본 모드 · 내신 ' + naesin + '등급 추천 6장 구성]\n' +
+            '• 상향(2장): ' + (parseFloat(naesin) - 0.35).toFixed(2) + '등급대 학생부종합전형(서류형/면접형)으로 세특 강점 승부\n' +
+            '• 적정(2장): ' + naesin + '등급대 학생부교과(수능 최저 적용) 전형으로 실질 컷 하락 노리기\n' +
+            '• 안정(2장): ' + (parseFloat(naesin) + 0.35).toFixed(2) + '등급대 교과·학종 전형 확보로 수시 납치 및 전원 탈락 방지';
+        } else {
+          box.textContent = '📝 [기본 모드 · 면접 및 세특 보완 체크리스트]\n' +
+            '• 학생부종합전형 지원 카드에는 희망 전공(' + major + ')과 연결되는 심화 탐구 보고서·독서 후속 활동이 교과 세특에 최소 3과목 이상 드러나야 유리합니다.\n' +
+            '• 면접형 전형 카드가 포함되어 있다면 각 대학의 면접일과 수능 직후 일정을 확인하고, 대표 탐구 주제 2개에 대한 1분 요약 답변을 준비하세요.';
+        }
         return;
       }
 
+      var btnMap = { balance: 'ai-btn-balance', recommend: 'ai-btn-recommend', prep: 'ai-btn-prep' };
+      var btn = document.getElementById(btnMap[mode]);
+      var origLabel = btn.textContent;
       btn.disabled = true;
-      btn.textContent = '⏳ AI 6장 설계 중...';
-      box.textContent = '연결된 AI가 내신 등급과 수능 최저 수준에 맞춘 수시 6장 전략을 설계하고 있습니다...';
+      btn.textContent = '⏳ AI 분석 중...';
+      box.textContent = '연결된 AI가 수시 6장 포트폴리오와 내신 등급을 정밀 분석하고 있습니다...';
+
       try {
-        var sys = '당신은 대한민국 대입 수시 컨설팅 전문가입니다. 수시 6장 지원 전략을 상향 2장·적정 2장·안정 2장 구조로 간결하게 제안하세요.';
-        var usr = '평균 내신 등급: ' + val + '등급, 수능 최저 충족 수준: ' + minLvl + ', 희망 전공: ' + major + '.\n' +
-          '학생부교과와 학생부종합전형을 조합한 수시 6장 포트폴리오 전략과 핵심 체크포인트를 4~5줄로 정리해 주세요.';
+        var sys = '당신은 대한민국 대입 수시 컨설팅 전문가입니다. 수험생의 소수점 내신과 수시 6장 포트폴리오를 보고 핵심 전략을 명확한 불릿 4~5줄로 제시하세요.';
+        var taskDesc = mode === 'balance'
+          ? '현재 담은 수시 6장 포트폴리오의 상향·적정·안정 균형, 교과/학종 비율, 위험 요소와 수정 제안을 진단해 주세요.'
+          : (mode === 'recommend'
+            ? '이 학생의 내신과 희망 전공에 가장 이상적인 상향 2장·적정 2장·안정 2장 대학 및 전형 조합을 추천해 주세요.'
+            : '이 수시 6장 지원을 성공시키기 위해 남은 기간 보완해야 할 세특 키워드와 서류 기반 면접 핵심 대비 포인트를 알려주세요.');
+
+        var usr = '평균 내신: ' + naesin + '등급\n희망 전공: ' + major + '\n학생 특이사항 메모: ' + memo + '\n\n[현재 수시 6장 포트폴리오]\n' + pSummary + '\n\n요청사항: ' + taskDesc;
         box.textContent = await callGenerativeAI(sys, usr);
       } catch (err) {
         box.textContent = '⚠️ AI 호출 오류: ' + err.message;
       } finally {
         btn.disabled = false;
-        btn.textContent = '🤖 AI 수시 6장 포트폴리오 설계';
+        btn.textContent = origLabel;
+      }
+    }
+
+    function copySusiAiOutput() {
+      var text = (document.getElementById('ai-susi-result-box').textContent || '').trim();
+      if (!text) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function() {
+          alert('AI 수시 진단 결과가 복사되었습니다.');
+        });
       }
     }
 
     syncAiStatusBadge();
-    analyzeSusi();
+    renderSusiUniversities();
+    renderPortfolio6();
   </script>
 </body>
 </html>
