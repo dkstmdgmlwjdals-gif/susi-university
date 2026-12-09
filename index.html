@@ -28,7 +28,7 @@
         </div>
         <div>
           <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">수시(내신 5·9등급·과목별 반영비율) 대학 추천기</h1>
-          <p class="text-[11px] text-slate-500">대학별 교과·학종 정밀 환산 · 전국 150개 4·2년제 통합 검색 · 구글시트 실시간 연동 · AI 장단점 비교</p>
+          <p class="text-[11px] text-slate-500">대학별 교과·학종 정밀 환산 · 진로선택(A·B·C)·권장과목 가산 반영 · 전국 150개 4·2년제 · AI 장단점 비교</p>
         </div>
       </div>
 
@@ -85,6 +85,37 @@
       </div>
 
       <div id="gpa-inputs-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-start"></div>
+
+      <!-- 진로선택과목 성취도(A·B·C) & 핵심 권장과목 이수 체크 바 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 pt-2 border-t border-slate-100">
+        <!-- 진로선택 성취도 -->
+        <div class="lg:col-span-5 rounded-2xl bg-amber-50/60 border border-amber-200/90 p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-black text-amber-950">⭐ 진로선택과목 성취도 (A·B·C)</span>
+            <span id="career-effect-pill" class="px-2 py-0.5 rounded-md bg-white border border-amber-200 text-[10px] font-extrabold text-amber-800">미적용 (기본)</span>
+          </div>
+          <div class="grid grid-cols-5 gap-1.5" id="career-grade-btns">
+            <button type="button" data-cg="none" onclick="setCareerGrade('none')" class="py-1.5 rounded-xl text-[11px] font-black bg-amber-500 text-slate-950 shadow-xs cursor-pointer transition">미적용</button>
+            <button type="button" data-cg="allA" onclick="setCareerGrade('allA')" class="py-1.5 rounded-xl text-[11px] font-extrabold bg-white border border-amber-200 text-slate-700 hover:bg-emerald-50 cursor-pointer transition">올 A</button>
+            <button type="button" data-cg="mixAB" onclick="setCareerGrade('mixAB')" class="py-1.5 rounded-xl text-[11px] font-extrabold bg-white border border-amber-200 text-slate-700 hover:bg-blue-50 cursor-pointer transition">A·B 혼합</button>
+            <button type="button" data-cg="mostlyB" onclick="setCareerGrade('mostlyB')" class="py-1.5 rounded-xl text-[11px] font-extrabold bg-white border border-amber-200 text-slate-700 hover:bg-amber-100 cursor-pointer transition">B 위주</button>
+            <button type="button" data-cg="hasC" onclick="setCareerGrade('hasC')" class="py-1.5 rounded-xl text-[11px] font-extrabold bg-white border border-amber-200 text-slate-700 hover:bg-rose-50 cursor-pointer transition">C 포함</button>
+          </div>
+          <p class="text-[10px] text-amber-900/80 leading-snug">교과전형 81% 및 주요대 학종·정성평가 반영 · 올 A 시 가산, B·C 시 감점 보정</p>
+        </div>
+
+        <!-- 핵심 권장과목 이수 체크 -->
+        <div class="lg:col-span-7 rounded-2xl bg-indigo-50/50 border border-indigo-200/80 p-3.5 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-1.5">
+            <span class="text-xs font-black text-indigo-950">📚 이수한 핵심·권장 선택과목 (다중 클릭 · 위 선택과목 자동 연동)</span>
+            <button type="button" onclick="clearCompletedSubjects()" class="text-[10px] font-bold text-slate-500 hover:text-indigo-700 underline cursor-pointer">선택 해제</button>
+          </div>
+          <div id="completed-subjects-chips" class="flex flex-wrap gap-1.5"></div>
+          <div id="rec-subject-status-bar" class="rounded-xl bg-white border border-indigo-100 px-3 py-1.5 text-[11px] font-bold text-slate-600">
+            이수 과목을 선택하거나 학과를 검색하면 핵심 권장과목 충족 여부가 학종·정성평가 확률에 자동 반영됩니다.
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- ==================== 2. 요약 카드 행 ==================== -->
@@ -407,6 +438,7 @@
           <span id="modal-weights-pill" class="px-2 py-0.5 rounded-md bg-white border border-indigo-200 text-[11px] font-extrabold text-indigo-800">국25·수30·영20·탐25</span>
         </div>
         <div id="modal-precision-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]"></div>
+        <div id="modal-rec-career-box" class="rounded-xl bg-white border border-indigo-100 px-3 py-2 text-[11px] text-slate-700 leading-relaxed"></div>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
@@ -577,16 +609,39 @@
     var NATIONAL_UNIVERSITIES = [];
 
     var VIRTUAL_SUSI_STUDENTS = {
-      S01: { title: 'S01 · 최상위 의약·SKY 균형형', note: '국1.2/수1.1/영1.0/과1.2', kor: 1.2, math: 1.1, eng: 1.0, satan: 0, gwatan: 1.2 },
-      S02: { title: 'S02 · 상위 자연 공대 수학강점', note: '국2.3/수1.4/영2.0/과1.6', kor: 2.3, math: 1.4, eng: 2.0, satan: 0, gwatan: 1.6 },
-      S03: { title: 'S03 · 상위 인문 국어·영어강점', note: '국1.5/수2.6/영1.4/사1.7', kor: 1.5, math: 2.6, eng: 1.4, satan: 1.7, gwatan: 0 },
-      S04: { title: 'S04 · 중상위 서울·경찰 지망형', note: '국2.2/수2.5/영2.1/사2.0', kor: 2.2, math: 2.5, eng: 2.1, satan: 2.0, gwatan: 0 },
-      S05: { title: 'S05 · 과목 편차 극심형(우수3교과)', note: '국2.1/수4.8/영2.0/사2.2', kor: 2.1, math: 4.8, eng: 2.0, satan: 2.2, gwatan: 0 },
-      S06: { title: 'S06 · 지방거점국립대 적정 자연형', note: '국2.8/수2.5/영2.6/과2.4', kor: 2.8, math: 2.5, eng: 2.6, satan: 0, gwatan: 2.4 },
-      S07: { title: 'S07 · 수도권 중위권 균형형', note: '국3.1/수3.0/영2.9/사3.0', kor: 3.1, math: 3.0, eng: 2.9, satan: 3.0, gwatan: 0 },
-      S08: { title: 'S08 · 교대·초등교육 지망형', note: '국2.1/수2.3/영2.0/사2.2', kor: 2.1, math: 2.3, eng: 2.0, satan: 2.2, gwatan: 0 },
-      S09: { title: 'S09 · 지방 사립·경찰/보건 실속형', note: '국3.8/수4.0/영3.7/사3.6', kor: 3.8, math: 4.0, eng: 3.7, satan: 3.6, gwatan: 0 },
-      S10: { title: 'S10 · 4등급 중반 학종·상향 도전형', note: '국4.4/수4.6/영4.2/사4.3', kor: 4.4, math: 4.6, eng: 4.2, satan: 4.3, gwatan: 0 }
+      S01: { title: 'S01 · 최상위 의약·SKY 균형형', note: '국1.2/수1.1/영1.0/과1.2 · 올A', kor: 1.2, math: 1.1, eng: 1.0, satan: 0, gwatan: 1.2, careerGrade: 'allA', subs: ['미적분', '생명과학', '화학'] },
+      S02: { title: 'S02 · 상위 자연 공대 수학강점', note: '국2.3/수1.4/영2.0/과1.6 · 올A', kor: 2.3, math: 1.4, eng: 2.0, satan: 0, gwatan: 1.6, careerGrade: 'allA', subs: ['미적분', '기하', '물리학', '정보/프로그래밍'] },
+      S03: { title: 'S03 · 상위 인문 국어·영어강점', note: '국1.5/수2.6/영1.4/사1.7 · 올A', kor: 1.5, math: 2.6, eng: 1.4, satan: 1.7, gwatan: 0, careerGrade: 'allA', subs: ['확률과 통계', '경제', '사회·문화'] },
+      S04: { title: 'S04 · 중상위 서울·경찰 지망형', note: '국2.2/수2.5/영2.1/사2.0 · 올A', kor: 2.2, math: 2.5, eng: 2.1, satan: 2.0, gwatan: 0, careerGrade: 'allA', subs: ['정치와 법', '사회·문화', '생활과 윤리'] },
+      S05: { title: 'S05 · 과목 편차 극심형(우수3교과)', note: '국2.1/수4.8/영2.0/사2.2 · A·B', kor: 2.1, math: 4.8, eng: 2.0, satan: 2.2, gwatan: 0, careerGrade: 'mixAB', subs: ['확률과 통계', '사회·문화'] },
+      S06: { title: 'S06 · 지방거점국립대 적정 자연형', note: '국2.8/수2.5/영2.6/과2.4 · 올A', kor: 2.8, math: 2.5, eng: 2.6, satan: 0, gwatan: 2.4, careerGrade: 'allA', subs: ['미적분', '물리학', '화학'] },
+      S07: { title: 'S07 · 수도권 중위권 균형형', note: '국3.1/수3.0/영2.9/사3.0 · A·B', kor: 3.1, math: 3.0, eng: 2.9, satan: 3.0, gwatan: 0, careerGrade: 'mixAB', subs: ['확률과 통계', '사회·문화'] },
+      S08: { title: 'S08 · 교대·초등교육 지망형', note: '국2.1/수2.3/영2.0/사2.2 · 올A', kor: 2.1, math: 2.3, eng: 2.0, satan: 2.2, gwatan: 0, careerGrade: 'allA', subs: ['확률과 통계', '사회·문화', '생활과 윤리'] },
+      S09: { title: 'S09 · 지방 사립·경찰/보건 실속형', note: '국3.8/수4.0/영3.7/사3.6 · A·B', kor: 3.8, math: 4.0, eng: 3.7, satan: 3.6, gwatan: 0, careerGrade: 'mixAB', subs: ['정치와 법', '생명과학'] },
+      S10: { title: 'S10 · 4등급 중반 학종·상향 도전형', note: '국4.4/수4.6/영4.2/사4.3 · B위주', kor: 4.4, math: 4.6, eng: 4.2, satan: 4.3, gwatan: 0, careerGrade: 'mostlyB', subs: ['사회·문화', '생활과 윤리'] }
+    };
+
+    var COMPLETED_SUBJECT_OPTIONS = [
+      { id: '미적분', label: '미적분', group: 'math' },
+      { id: '기하', label: '기하', group: 'math' },
+      { id: '확률과 통계', label: '확률과 통계', group: 'math' },
+      { id: '물리학', label: '물리학Ⅰ·Ⅱ', group: 'sci' },
+      { id: '화학', label: '화학Ⅰ·Ⅱ', group: 'sci' },
+      { id: '생명과학', label: '생명과학Ⅰ·Ⅱ', group: 'sci' },
+      { id: '지구과학', label: '지구과학Ⅰ·Ⅱ', group: 'sci' },
+      { id: '정보/프로그래밍', label: '정보·SW', group: 'sci' },
+      { id: '경제', label: '경제', group: 'soc' },
+      { id: '정치와 법', label: '정치와 법', group: 'soc' },
+      { id: '사회·문화', label: '사회·문화', group: 'soc' },
+      { id: '생활과 윤리', label: '생활과 윤리', group: 'soc' }
+    ];
+
+    var CAREER_GRADE_META = {
+      none:    { label: '미적용 (기본)',        gyoDelta9: 0.00,  gyoProb: 0,  jongProb: 0,  pillCls: 'bg-white border-amber-200 text-amber-800', shortBadge: '' },
+      allA:    { label: '올 A (교과·학종 가산)', gyoDelta9: -0.06, gyoProb: 3,  jongProb: 4,  pillCls: 'bg-emerald-100 border-emerald-300 text-emerald-900', shortBadge: '진로 올A 가산' },
+      mixAB:   { label: 'A·B 혼합 (기준 유지)',  gyoDelta9: 0.00,  gyoProb: 0,  jongProb: 0,  pillCls: 'bg-blue-50 border-blue-200 text-blue-800', shortBadge: '' },
+      mostlyB: { label: 'B 위주 (소폭 감점)',    gyoDelta9: 0.07,  gyoProb: -4, jongProb: -4, pillCls: 'bg-amber-100 border-amber-300 text-amber-900', shortBadge: '진로 B 감점' },
+      hasC:    { label: 'C 포함 (주의·감점)',    gyoDelta9: 0.16,  gyoProb: -9, jongProb: -8, pillCls: 'bg-rose-100 border-rose-300 text-rose-800', shortBadge: '진로 C 주의' }
     };
 
     var GPA_CARDS = [
@@ -601,6 +656,8 @@
       gradeScale: 5,
       gpa: { kor: 0, math: 0, eng: 0, satan: 0, gwatan: 0 },
       selectedSub: { kor: '', math: '', eng: '', satan: '', gwatan: '' },
+      careerGrade: 'none',
+      completedSubs: [],
       openDropdownKey: null,
       portfolioIds: [],
       priorityTier: '',
@@ -719,13 +776,192 @@
       };
     }
 
+    
+    // ==================== 진로선택(A/B/C) & 핵심 권장과목 평가 엔진 ====================
+    function mapRawSubToCoreId(subName) {
+      var s = String(subName || '');
+      if (!s) return '';
+      if (s.indexOf('미적분') !== -1) return '미적분';
+      if (s.indexOf('기하') !== -1) return '기하';
+      if (s.indexOf('확률과 통계') !== -1) return '확률과 통계';
+      if (s.indexOf('물리학') !== -1) return '물리학';
+      if (s.indexOf('화학') !== -1) return '화학';
+      if (s.indexOf('생명과학') !== -1) return '생명과학';
+      if (s.indexOf('지구과학') !== -1) return '지구과학';
+      if (s.indexOf('경제') !== -1) return '경제';
+      if (s.indexOf('정치와 법') !== -1) return '정치와 법';
+      if (s.indexOf('사회·문화') !== -1) return '사회·문화';
+      if (s.indexOf('생활과 윤리') !== -1 || s.indexOf('윤리와 사상') !== -1) return '생활과 윤리';
+      return '';
+    }
+
+    function getActiveCompletedSubjects() {
+      var set = {};
+      (state.completedSubs || []).forEach(function(id) { if (id) set[id] = true; });
+      Object.keys(state.selectedSub || {}).forEach(function(k) {
+        var mapped = mapRawSubToCoreId(state.selectedSub[k]);
+        if (mapped) set[mapped] = true;
+      });
+      return Object.keys(set);
+    }
+
+    function setCareerGrade(cg) {
+      if (!CAREER_GRADE_META[cg]) cg = 'none';
+      state.careerGrade = cg;
+      renderCareerAndSubjectsUI();
+      renderAll();
+    }
+
+    function toggleCompletedSubject(subId) {
+      var idx = state.completedSubs.indexOf(subId);
+      if (idx !== -1) {
+        state.completedSubs.splice(idx, 1);
+        // Also clear matching dropdown label if user explicitly turned off the chip
+        Object.keys(state.selectedSub).forEach(function(k) {
+          if (mapRawSubToCoreId(state.selectedSub[k]) === subId) state.selectedSub[k] = '';
+        });
+      } else {
+        state.completedSubs.push(subId);
+      }
+      renderGpaInputs();
+      renderCareerAndSubjectsUI();
+      renderAll();
+    }
+
+    function clearCompletedSubjects() {
+      state.completedSubs = [];
+      state.selectedSub = { kor: '', math: '', eng: '', satan: '', gwatan: '' };
+      renderGpaInputs();
+      renderCareerAndSubjectsUI();
+      renderAll();
+    }
+
+    function renderCareerAndSubjectsUI(profOpt) {
+      // 1) Career grade buttons
+      var meta = CAREER_GRADE_META[state.careerGrade] || CAREER_GRADE_META.none;
+      var pill = document.getElementById('career-effect-pill');
+      if (pill) {
+        pill.textContent = meta.label;
+        pill.className = 'px-2 py-0.5 rounded-md border text-[10px] font-extrabold ' + meta.pillCls;
+      }
+      var btnWrap = document.getElementById('career-grade-btns');
+      if (btnWrap) {
+        var btns = btnWrap.querySelectorAll('button[data-cg]');
+        btns.forEach(function(b) {
+          var key = b.getAttribute('data-cg');
+          var active = key === state.careerGrade;
+          b.className = active
+            ? 'py-1.5 rounded-xl text-[11px] font-black bg-amber-500 text-slate-950 shadow-xs cursor-pointer transition'
+            : 'py-1.5 rounded-xl text-[11px] font-extrabold bg-white border border-amber-200 text-slate-700 hover:bg-amber-100/60 cursor-pointer transition';
+        });
+      }
+
+      // 2) Completed subject chips
+      var activeSubs = getActiveCompletedSubjects();
+      var rawKw = (document.getElementById('free-major-input') && document.getElementById('free-major-input').value || '').trim();
+      var prof = profOpt || buildMajorProfile(rawKw);
+      var recRule = prof && prof.recRule ? prof.recRule : null;
+
+      var chipWrap = document.getElementById('completed-subjects-chips');
+      if (chipWrap) {
+        chipWrap.innerHTML = COMPLETED_SUBJECT_OPTIONS.map(function(opt) {
+          var isOn = activeSubs.indexOf(opt.id) !== -1;
+          var isCoreTarget = recRule && recRule.core.indexOf(opt.id) !== -1;
+          var cls = isOn
+            ? (isCoreTarget ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs' : 'bg-indigo-600 text-white border-indigo-600 shadow-xs')
+            : (isCoreTarget ? 'bg-white text-indigo-800 border-indigo-400 ring-1 ring-indigo-200 hover:bg-indigo-50' : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300');
+          var star = isCoreTarget ? '★ ' : '';
+          return '<button type="button" onclick="toggleCompletedSubject('' + opt.id + '')" class="px-2 py-1 rounded-lg border text-[11px] font-extrabold transition cursor-pointer ' + cls + '">' + star + opt.label + '</button>';
+        }).join('');
+      }
+
+      // 3) Status bar
+      var bar = document.getElementById('rec-subject-status-bar');
+      if (bar) {
+        if (recRule) {
+          var evalRes = evaluateRecSubjects(recRule, activeSubs, true);
+          if (evalRes.status === 'satisfied') {
+            bar.className = 'rounded-xl bg-emerald-50 border border-emerald-300 px-3 py-1.5 text-[11px] font-extrabold text-emerald-900';
+            bar.textContent = '✅ [' + recRule.name + '] 핵심 권장과목 충족 (' + evalRes.matched.join('·') + ') → 학종·정성평가 가산 반영 중';
+          } else if (evalRes.status === 'partial') {
+            bar.className = 'rounded-xl bg-blue-50 border border-blue-200 px-3 py-1.5 text-[11px] font-extrabold text-blue-900';
+            bar.textContent = '✔ [' + recRule.name + '] 일부 충족 (' + evalRes.matched.join('·') + ') · 추가 권장: ' + evalRes.missingCore.join('·');
+          } else if (evalRes.status === 'missing') {
+            bar.className = 'rounded-xl bg-rose-50 border border-rose-300 px-3 py-1.5 text-[11px] font-extrabold text-rose-800';
+            bar.textContent = '⚠️ [' + recRule.name + '] 핵심 권장과목(' + recRule.core.join('·') + ') 미이수 상태 → 상위권 학종·정성평가 감점 주의';
+          } else {
+            bar.className = 'rounded-xl bg-white border border-indigo-100 px-3 py-1.5 text-[11px] font-bold text-slate-600';
+            bar.textContent = '★ 표시 과목이 [' + recRule.name + '] 핵심 권장과목(' + recRule.core.join('·') + ')입니다. 이수한 과목을 클릭해 주세요.';
+          }
+        } else {
+          if (activeSubs.length > 0) {
+            bar.className = 'rounded-xl bg-indigo-50/70 border border-indigo-200 px-3 py-1.5 text-[11px] font-extrabold text-indigo-900';
+            bar.textContent = '📌 선택된 이수 과목(' + activeSubs.length + '개): ' + activeSubs.join(' · ') + ' — 학과를 검색하면 계열별 핵심 권장과목 충족 가산이 즉시 계산됩니다.';
+          } else {
+            bar.className = 'rounded-xl bg-white border border-indigo-100 px-3 py-1.5 text-[11px] font-bold text-slate-600';
+            bar.textContent = '이수 과목을 선택하거나 학과를 검색하면 핵심 권장과목 충족 여부가 학종·정성평가 확률에 자동 반영됩니다.';
+          }
+        }
+      }
+    }
+
+    function evaluateRecSubjects(recRule, activeSubs, hasAnyScoreOrSub) {
+      if (!recRule || !recRule.core || recRule.core.length === 0) {
+        return { status: 'neutral', matched: [], missingCore: [], label: '', badge: '', jongProbDelta: 0, gyoProbDelta: 0 };
+      }
+      var matchedCore = recRule.core.filter(function(c) { return activeSubs.indexOf(c) !== -1; });
+      var matchedOpt = (recRule.opt || []).filter(function(c) { return activeSubs.indexOf(c) !== -1; });
+      var missingCore = recRule.core.filter(function(c) { return activeSubs.indexOf(c) === -1; });
+      var allMatched = matchedCore.concat(matchedOpt);
+
+      if (activeSubs.length === 0 && !hasAnyScoreOrSub) {
+        return { status: 'neutral', matched: [], missingCore: missingCore, label: '권장과목 미선택', badge: '', jongProbDelta: 0, gyoProbDelta: 0 };
+      }
+      if (matchedCore.length >= 2 || (matchedCore.length >= 1 && (recRule.core.length === 1 || matchedOpt.length >= 1))) {
+        return {
+          status: 'satisfied', matched: allMatched, missingCore: missingCore,
+          label: '핵심 권장과목 충족 (' + allMatched.join('·') + ')',
+          badge: '✅ 권장과목 충족', jongProbDelta: 5, gyoProbDelta: 1
+        };
+      }
+      if (matchedCore.length === 1) {
+        return {
+          status: 'partial', matched: allMatched, missingCore: missingCore,
+          label: '권장과목 일부 충족 (' + matchedCore.join('·') + ' · 추가권장: ' + missingCore.join('·') + ')',
+          badge: '✔ 권장과목 일부', jongProbDelta: 2, gyoProbDelta: 0
+        };
+      }
+      // 0 core subjects matched while student entered subjects or grades for a major with explicit core requirements
+      if (activeSubs.length > 0) {
+        return {
+          status: 'missing', matched: allMatched, missingCore: missingCore,
+          label: '핵심 권장과목(' + recRule.core.join('·') + ') 미이수 주의',
+          badge: '⚠️ 권장과목 미이수', jongProbDelta: -6, gyoProbDelta: -3
+        };
+      }
+      return { status: 'neutral', matched: [], missingCore: missingCore, label: '핵심 권장과목: ' + recRule.core.join('·'), badge: '', jongProbDelta: 0, gyoProbDelta: 0 };
+    }
+
     // ==================== 대학별 수시 정밀 환산 엔진 ====================
-    function calcSusiPrecision(u, stats, majorOffset) {
+    function calcSusiPrecision(u, stats, majorOffset, majorProf, customCareerGrade, customSubs) {
       var offset = Number(majorOffset) || 0;
       var cut9Gyo = Math.max(1.05, Math.min(7.00, (Number(u.cut9_gyogwa) || (Number(u.base9) - 0.1)) + offset));
       var cut9Jong = Math.max(1.10, Math.min(7.50, (Number(u.cut9_jonghap) || (Number(u.base9) + 0.2)) + offset));
       var cut5Gyo = toCut5(cut9Gyo);
       var cut5Jong = toCut5(cut9Jong);
+
+      var activeCareerKey = customCareerGrade !== undefined ? customCareerGrade : (state.careerGrade || 'none');
+      var careerMeta = CAREER_GRADE_META[activeCareerKey] || CAREER_GRADE_META.none;
+      var activeSubs = customSubs !== undefined ? customSubs : getActiveCompletedSubjects();
+
+      var effRecRule = (majorProf && majorProf.recRule) ? majorProf.recRule : null;
+      if (!effRecRule && u.tam_rule === 'sci_prefer') {
+        effRecRule = { name: '공학·자연계열', core: ['미적분', '물리학'], opt: ['기하', '화학', '정보/프로그래밍'] };
+      } else if (!effRecRule && String(u.tags || '') === 'edu') {
+        effRecRule = { name: '초등교육·교대', core: ['사회·문화', '생활과 윤리'], opt: ['확률과 통계'] };
+      }
+
+      var recEval = evaluateRecSubjects(effRecRule, activeSubs, !!(stats && stats.hasInput));
 
       if (!stats || !stats.hasInput) {
         return {
@@ -734,7 +970,10 @@
           cut9Jong: Math.round(cut9Jong * 100) / 100,
           cut5Gyo: cut5Gyo, cut5Jong: cut5Jong,
           probGyo: 50, probJong: 50, bestProb: 50, bestType: '내신 미입력',
-          tier: '적정', diffBest: 0, tag: '', usedTop3: u.tam_rule === 'top3'
+          tier: '적정', diffBest: 0, tag: '', usedTop3: u.tam_rule === 'top3',
+          careerBadge: careerMeta.shortBadge, careerLabel: careerMeta.label,
+          careerGyoProb: 0, careerJongProb: 0,
+          recEval: recEval, recJongDelta: 0, recGyoDelta: 0
         };
       }
 
@@ -776,6 +1015,14 @@
         }
       }
 
+      // 진로선택과목 성취도(A·B·C) 반영
+      var is2y = is2YearUniv(u);
+      var isTopTier = !is2y && (Number(u.base9) || 3.0) <= 2.45;
+      var careerWeight = is2y ? 0.35 : (isTopTier ? 1.25 : 0.90);
+      if (careerMeta.gyoDelta9 !== 0) {
+        conv9 = Math.max(1.00, Math.min(9.00, conv9 + careerMeta.gyoDelta9 * careerWeight));
+      }
+
       if (!tag && wm >= 35 && pMath <= avg9 - 0.35) tag = '수학 비중(' + wm + '%) 유리';
       if (!tag && (wk + we) >= 55 && ((pKor + pEng) / 2) <= avg9 - 0.35) tag = '국·영 비중 유리';
       if (!tag && u.tam_rule === 'best' && hasSat && hasGwa) tag = '우수 탐구 반영';
@@ -787,8 +1034,15 @@
       var diffJong = cut9Jong - conv9;
       var addBonus = ((Number(u.add_pass_pct) || 100) - 100) * 0.05;
 
-      var probGyo = Math.round(Math.max(8, Math.min(98, 62 + diffGyo * 55 + addBonus)));
-      var probJong = Math.round(Math.max(10, Math.min(96, 60 + diffJong * 42 + addBonus)));
+      // 권장과목 가산/감점 (학종·상위권 교과 정성평가)
+      var recJongDelta = is2y ? Math.round(recEval.jongProbDelta * 0.3) : Math.round(recEval.jongProbDelta * (isTopTier ? 1.2 : 1.0));
+      var recGyoDelta = isTopTier ? recEval.gyoProbDelta : 0;
+
+      var careerGyoProb = Math.round(careerMeta.gyoProb * careerWeight);
+      var careerJongProb = Math.round(careerMeta.jongProb * careerWeight);
+
+      var probGyo = Math.round(Math.max(8, Math.min(98, 62 + diffGyo * 55 + addBonus + careerGyoProb + recGyoDelta)));
+      var probJong = Math.round(Math.max(10, Math.min(96, 60 + diffJong * 42 + addBonus + careerJongProb + recJongDelta)));
       var bestProb = Math.max(probGyo, probJong);
       var bestType = probGyo >= probJong ? '교과 유리' : '학종 추천';
       var tier = bestProb >= 75 ? '안정' : (bestProb >= 52 ? '적정' : '소신');
@@ -801,7 +1055,14 @@
         probGyo: probGyo, probJong: probJong,
         bestProb: bestProb, bestType: bestType, tier: tier,
         diffBest: Math.round(Math.max(diffGyo, diffJong) * 100) / 100,
-        tag: tag, usedTop3: usedTop3
+        tag: tag, usedTop3: usedTop3,
+        careerBadge: careerMeta.shortBadge,
+        careerLabel: careerMeta.label,
+        careerGyoProb: careerGyoProb,
+        careerJongProb: careerJongProb,
+        recEval: recEval,
+        recJongDelta: recJongDelta,
+        recGyoDelta: recGyoDelta
       };
     }
 
@@ -1253,17 +1514,25 @@
         if (v9 <= 0) state.gpa[k] = 0;
         else state.gpa[k] = state.gradeScale === 5 ? toCut5(v9) : v9;
       });
+      state.careerGrade = st.careerGrade || 'none';
+      state.completedSubs = Array.isArray(st.subs) ? st.subs.slice() : [];
+      state.selectedSub = { kor: '', math: '', eng: '', satan: '', gwatan: '' };
       state.openDropdownKey = null;
       renderGpaInputs();
+      renderCareerAndSubjectsUI();
       renderAll();
     }
 
     function resetAllGpaToZero() {
       state.gpa = { kor: 0, math: 0, eng: 0, satan: 0, gwatan: 0 };
+      state.careerGrade = 'none';
+      state.completedSubs = [];
+      state.selectedSub = { kor: '', math: '', eng: '', satan: '', gwatan: '' };
       state.openDropdownKey = null;
       var vs = document.getElementById('virtual-student-select');
       if (vs) vs.value = '';
       renderGpaInputs();
+      renderCareerAndSubjectsUI();
       renderAll();
     }
 
@@ -1294,8 +1563,12 @@
     }
     function chooseSubject(key, subName) {
       state.selectedSub[key] = subName;
+      var mapped = mapRawSubToCoreId(subName);
+      if (mapped && state.completedSubs.indexOf(mapped) === -1) state.completedSubs.push(mapped);
       state.openDropdownKey = null;
       renderGpaInputs();
+      renderCareerAndSubjectsUI();
+      renderAll();
     }
 
     function renderGpaInputs() {
@@ -1403,17 +1676,18 @@
       var lower = q.toLowerCase();
       if (!q) {
         return {
-          tag: 'all', strictOnly: false, cutOffset: 0,
+          tag: 'all', strictOnly: false, cutOffset: 0, recRule: null,
           suneung: function(u) { return u.min_suneung || '대학별 수시 최저 요강 확인'; },
           hakjong: function(u) { return u.univ_name + ' 기준 주요 교과 학업성취도, 전공 관련 탐구 활동, 학교생활 성실도 및 협업 역량 평가.'; },
           setek: function() { return '교과 수업 핵심 개념을 관심 분야 사례와 연결해 조사·분석·성찰한 탐구 세특 작성.'; }
         };
       }
-      if (q.indexOf('경찰') !== -1 || q.indexOf('치안') !== -1 || q.indexOf('범죄') !== -1) {
+      if (q.indexOf('경찰') !== -1 || q.indexOf('치안') !== -1 || q.indexOf('범죄') !== -1 || q.indexOf('법학') !== -1 || q.indexOf('행정') !== -1) {
         return {
           tag: 'pol', strictOnly: true, cutOffset: -0.10,
+          recRule: { name: '경찰·법·행정계열', core: ['정치와 법', '사회·문화'], opt: ['생활과 윤리', '확률과 통계'] },
           suneung: function(u) { return u.min_suneung + ' (경찰계열 기준 확인)'; },
-          hakjong: function(u) { return u.univ_name + ' ' + (u.pol_name || '경찰행정학과') + ': 형사사법·치안정책 관심도, 규칙 준수 및 공동체 리더십·봉사 기록 확인.'; },
+          hakjong: function(u) { return u.univ_name + ' ' + (u.pol_name || q) + ': 형사사법·치안정책 관심도, 규칙 준수 및 공동체 리더십·봉사 기록 확인.'; },
           setek: function() { return '정치와 법·사회문화·생활과 윤리 세특에서 "범죄 예방 정책과 인권 보호", "사이버 치안 및 청소년 선도 제도" 탐구 기록.'; }
         };
       }
@@ -1421,6 +1695,7 @@
         var isMed = q.indexOf('약학') === -1;
         return {
           tag: 'med', strictOnly: true, cutOffset: isMed ? -1.15 : -0.90,
+          recRule: { name: isMed ? '의·치·한·수 의약계열' : '약학계열', core: ['생명과학', '화학', '미적분'], opt: ['확률과 통계', '물리학'] },
           suneung: function() { return isMed ? '수시 최저 매우 높음(3합 3~4 수준) · 수능 1.0~1.3등급권' : '수시 최저 높음(3합 4~5 수준) · 수능 1.3~1.7등급권'; },
           hakjong: function(u) { return u.univ_name + ' ' + q + ': 최상위 교과 성취, 생명·화학 심화 탐구, 의료 윤리·봉사 및 면접 대비 필수.'; },
           setek: function() { return '생명과학·화학·수학 세특에서 "약물 전달 원리(DDS)", "유전자 발현 조절과 질환 기전", "임상 통계 해석" 심화 탐구 기록.'; }
@@ -1429,6 +1704,7 @@
       if (q.indexOf('간호') !== -1 || q.indexOf('물리치료') !== -1 || q.indexOf('임상병리') !== -1 || q.indexOf('치위생') !== -1 || q.indexOf('치기공') !== -1 || q.indexOf('방사선') !== -1 || q.indexOf('응급구조') !== -1 || q.indexOf('작업치료') !== -1 || q.indexOf('보건') !== -1) {
         return {
           tag: 'nur', strictOnly: true, cutOffset: -0.25,
+          recRule: { name: '간호·보건계열', core: ['생명과학', '화학'], opt: ['확률과 통계', '생활과 윤리'] },
           suneung: function(u) { return u.min_suneung + ' (보건·간호계열 최저 확인)'; },
           hakjong: function(u) { return u.univ_name + ' ' + q + ': 생명과학·화학 기초 성취와 환자 공감·봉사·협업 공동체 역량 중점 평가.'; },
           setek: function() { return '생명과학·화학·보건·윤리 세특에서 "' + q + ' 연계 감염 예방·재활·돌봄 사례 탐구" 기록.'; }
@@ -1437,29 +1713,52 @@
       if (q.indexOf('교육') !== -1 || q.indexOf('교대') !== -1 || q.indexOf('사범') !== -1) {
         return {
           tag: 'edu', strictOnly: true, cutOffset: -0.15,
+          recRule: { name: '교육·사범계열', core: ['사회·문화', '생활과 윤리'], opt: ['확률과 통계'] },
           suneung: function(u) { return u.min_suneung; },
           hakjong: function(u) { return u.univ_name + ' ' + q + ': 교육봉사·멘토링·수업 설계 활동과 교직적성·인성 면접 준비가 핵심.'; },
           setek: function() { return '전 교과 세특에서 "학생 맞춤형 학습 자료 제작", "' + q + ' 연계 수업 활동 설계 및 피드백" 탐구 기록.'; }
         };
       }
+      if (q.indexOf('경영') !== -1 || q.indexOf('경제') !== -1 || q.indexOf('회계') !== -1 || q.indexOf('금융') !== -1 || q.indexOf('무역') !== -1 || q.indexOf('통계') !== -1) {
+        return {
+          tag: 'biz', strictOnly: false, cutOffset: -0.05,
+          recRule: { name: '경영·경제 상경계열', core: ['확률과 통계', '경제'], opt: ['미적분', '사회·문화'] },
+          suneung: function(u) { return u.min_suneung; },
+          hakjong: function(u) { return u.univ_name + ' ' + q + ': 확률과 통계·경제·미적분 성취도와 데이터 기반 의사결정·시장분석 탐구 역량 평가.'; },
+          setek: function() { return '확률과 통계·경제·사회문화 세특에서 "기업 재무·마케팅 데이터 분석", "금리·환율 변동과 시장 영향 탐구" 기록.'; }
+        };
+      }
+      if (q.indexOf('심리') !== -1 || q.indexOf('사회복지') !== -1 || q.indexOf('미디어') !== -1 || q.indexOf('언론') !== -1) {
+        return {
+          tag: 'all', strictOnly: false, cutOffset: 0,
+          recRule: { name: '심리·사회과학계열', core: ['사회·문화', '생활과 윤리'], opt: ['확률과 통계', '생명과학'] },
+          suneung: function(u) { return u.min_suneung; },
+          hakjong: function(u) { return u.univ_name + ' ' + q + ': 사회 현상·인간 행동 분석력, 통계 해석 및 공동체 공감·조사 탐구 활동 평가.'; },
+          setek: function() { return '사회문화·확률과 통계·생활과 윤리 세특에서 "' + q + ' 관련 설문·통계 분석 및 사례 연구" 기록.'; }
+        };
+      }
       if (q.indexOf('항공') !== -1 || q.indexOf('호텔') !== -1 || q.indexOf('조리') !== -1 || q.indexOf('웹툰') !== -1 || q.indexOf('애니') !== -1 || q.indexOf('실용음악') !== -1 || q.indexOf('반려동물') !== -1) {
         return {
-          tag: 'art', strictOnly: true, cutOffset: 0,
+          tag: 'art', strictOnly: true, cutOffset: 0, recRule: null,
           suneung: function(u) { return u.min_suneung; },
           hakjong: function(u) { return u.univ_name + ' ' + q + ': 실무 포트폴리오·면접 태도·전공 열정 및 관련 동아리/진로 활동 중심 평가.'; },
           setek: function() { return '관련 교과·창체·동아리에서 "' + q + ' 현장 사례 분석 및 직접 기획·제작 실습 경험" 기록.'; }
         };
       }
       if (q.indexOf('컴퓨터') !== -1 || q.indexOf('소프트웨어') !== -1 || q.indexOf('인공지능') !== -1 || lower.indexOf('ai') !== -1 || q.indexOf('반도체') !== -1 || q.indexOf('기계') !== -1 || q.indexOf('전자') !== -1 || q.indexOf('건축') !== -1 || q.indexOf('공학') !== -1) {
+        var isSw = (q.indexOf('컴퓨터') !== -1 || q.indexOf('소프트웨어') !== -1 || q.indexOf('인공지능') !== -1 || lower.indexOf('ai') !== -1);
         return {
           tag: 'eng', strictOnly: true, cutOffset: -0.10,
+          recRule: isSw
+            ? { name: '컴퓨터·SW·AI계열', core: ['미적분', '정보/프로그래밍'], opt: ['확률과 통계', '기하', '물리학'] }
+            : { name: '공학·반도체·기계계열', core: ['미적분', '물리학'], opt: ['기하', '화학', '정보/프로그래밍'] },
           suneung: function(u) { return u.min_suneung; },
-          hakjong: function(u) { return u.univ_name + ' ' + q + ': 수학·물리/화학·정보 과목 이수 충실도와 문제 해결·실험·모델링 탐구 깊이 평가.'; },
+          hakjong: function(u) { return u.univ_name + ' ' + q + ': 수학(미적분·기하)·물리/화학·정보 과목 이수 충실도와 문제 해결·실험·모델링 탐구 깊이 평가.'; },
           setek: function() { return '수학·물리·화학·정보 세특에서 "' + q + ' 원리를 적용한 문제 해결·실험·데이터 분석 과정" 기록.'; }
         };
       }
       return {
-        tag: 'all', strictOnly: false, cutOffset: 0,
+        tag: 'all', strictOnly: false, cutOffset: 0, recRule: null,
         suneung: function(u) { return u.min_suneung; },
         hakjong: function(u) { return u.univ_name + ' ' + q + ': 교과 성취도, 전공 관련 탐구 세특, 교내 협업·공동체 활동 일관성 평가.'; },
         setek: function() { return '국어·수학·영어·탐구 세특에서 "' + q + '" 관련 주제를 조사·분석하고 한계와 제언까지 정리한 탐구 기록.'; }
@@ -1483,9 +1782,21 @@
       var dispConv = state.gradeScale === 5 ? p.conv5 : p.conv9;
       var tierBadgeText = stats.hasInput ? (p.tier + ' · ' + p.bestProb + '%') : ('컷 ' + dispCutGyo.toFixed(2));
 
-      var tagHtml = (stats.hasInput && p.tag)
-        ? ('<span class="px-1.5 py-0.5 rounded-md text-[10px] font-black bg-emerald-100 text-emerald-900">✨ ' + p.tag + '</span>')
-        : '';
+      var extraBadges = [];
+      if (stats.hasInput && p.tag) {
+        extraBadges.push('<span class="px-1.5 py-0.5 rounded-md text-[10px] font-black bg-emerald-100 text-emerald-900">✨ ' + p.tag + '</span>');
+      }
+      if (p.recEval && p.recEval.badge) {
+        var recCls = p.recEval.status === 'satisfied'
+          ? 'bg-emerald-100 text-emerald-900'
+          : (p.recEval.status === 'missing' ? 'bg-rose-100 text-rose-800' : 'bg-blue-50 text-blue-800');
+        extraBadges.push('<span class="px-1.5 py-0.5 rounded-md text-[10px] font-black ' + recCls + '">' + p.recEval.badge + '</span>');
+      }
+      if (stats.hasInput && p.careerBadge) {
+        var cgCls = state.careerGrade === 'allA' ? 'bg-amber-100 text-amber-900' : 'bg-rose-100 text-rose-800';
+        extraBadges.push('<span class="px-1.5 py-0.5 rounded-md text-[10px] font-black ' + cgCls + '">' + p.careerBadge + '</span>');
+      }
+      var tagHtml = extraBadges.join('');
 
       var weightStr = u.tam_rule === 'top3' ? '우수3교과' : ('국' + u.w_kor + '·수' + u.w_math + '·영' + u.w_eng + '·탐' + u.w_tam);
 
@@ -1534,6 +1845,7 @@
       var regF = document.getElementById('free-region-filter').value;
       var tierF = document.getElementById('tier-filter').value;
       var prof = buildMajorProfile(rawKw);
+      renderCareerAndSubjectsUI(prof);
 
       // Update top GPA summary displays
       document.getElementById('avg-gpa-display').textContent = stats.avg.toFixed(2);
@@ -1570,7 +1882,7 @@
       });
 
       var allItems = univList.map(function(u) {
-        var prec = calcSusiPrecision(u, stats, matchedDirectUniv ? 0 : prof.cutOffset);
+        var prec = calcSusiPrecision(u, stats, matchedDirectUniv ? 0 : prof.cutOffset, matchedDirectUniv ? null : prof);
         var majorName = matchedDirectUniv ? '주요 모집단위' : ((prof.tag === 'pol') ? (u.pol_name || rawKw) : (rawKw || '주요 모집단위'));
         return {
           id: u.id,
@@ -1594,7 +1906,7 @@
       // Also build full lookup map so portfolio & modal always have current precision stats
       latestItemsMap = {};
       NATIONAL_UNIVERSITIES.forEach(function(u) {
-        var prec = calcSusiPrecision(u, stats, matchedDirectUniv ? 0 : prof.cutOffset);
+        var prec = calcSusiPrecision(u, stats, matchedDirectUniv ? 0 : prof.cutOffset, matchedDirectUniv ? null : prof);
         var majorName = matchedDirectUniv ? '주요 모집단위' : ((prof.tag === 'pol') ? (u.pol_name || rawKw) : (rawKw || '주요 모집단위'));
         latestItemsMap[u.id] = {
           id: u.id, rawUniv: u, univ: u.univ_name, city: u.city, region: u.region, major: majorName,
@@ -1863,6 +2175,9 @@
       var ruleTip = '';
       if (u.tam_rule === 'top3') ruleTip = ' 우수 3개 교과 반영 대학이므로 특정 1과목 내신이 부진해도 타격을 최소화할 수 있습니다.';
       else if (u.tam_rule === 'sci_prefer') ruleTip = ' 과탐·수학 비중이 높은 자연·공학 우대 구조이므로 수학/과탐 강점 학생에게 유리합니다.';
+      if (p.recEval && p.recEval.status === 'missing') ruleTip += ' ⚠️ 핵심 권장과목(' + p.recEval.missingCore.join('·') + ') 미이수 상태이므로 학종 지원 전 세특 보완 또는 타 전형 검토가 필요합니다.';
+      else if (p.recEval && p.recEval.status === 'satisfied') ruleTip += ' ✅ 핵심 권장과목(' + p.recEval.matched.join('·') + ')을 충족해 학종·정성평가에서 가산 효과가 있습니다.';
+      if (state.careerGrade === 'hasC' || state.careerGrade === 'mostlyB') ruleTip += ' 진로선택 성취도(' + p.careerLabel + ') 감점 영향이 있으므로 진로선택 반영 비중이 낮은 대학을 병행하세요.';
 
       if (!stats.hasInput) return it.criteria + ' (상단에 내신 점수를 입력하면 교과/학종별 환산 내신과 합격 확률을 바로 계산해 드립니다.)';
       var dispConv = state.gradeScale === 5 ? p.conv5 : p.conv9;
@@ -2033,7 +2348,7 @@
           '"comparison":"수시 6장 밸런스 진단, 교과 vs 학종 유불리, 수능최저 전략, 최적 추천 조합을 4줄 불릿으로 요약",' +
           '"myProsCons":[{"title":"대학명 · 학과","badge":"교과유리·적정","pros":"장점","cons":"리스크","action":"AI 적극 방향 제시"}],' +
           '"aiProsCons":[{"title":"대학명 · 학과","badge":"학종추천·안정","pros":"장점","cons":"리스크","action":"AI 적극 방향 제시"}]}';
-        var usr = '내신(' + state.gradeScale + '등급제): 국' + state.gpa.kor + ', 수' + state.gpa.math + ', 영' + state.gpa.eng + ', 사탐' + state.gpa.satan + ', 과탐' + state.gpa.gwatan + ' (9등급 환산 평균 ' + stats.avg9.toFixed(2) + ')\n학생 선택: ' + (mySelectedText.length > 0 ? mySelectedText.join(', ') : '없음');
+        var usr = '내신(' + state.gradeScale + '등급제): 국' + state.gpa.kor + ', 수' + state.gpa.math + ', 영' + state.gpa.eng + ', 사탐' + state.gpa.satan + ', 과탐' + state.gpa.gwatan + ' (9등급 환산 평균 ' + stats.avg9.toFixed(2) + ')\n진로선택 성취도: ' + (CAREER_GRADE_META[state.careerGrade] ? CAREER_GRADE_META[state.careerGrade].label : '미적용') + '\n이수 선택과목: ' + (getActiveCompletedSubjects().join(', ') || '미선택') + '\n학생 선택: ' + (mySelectedText.length > 0 ? mySelectedText.join(', ') : '없음');
         var aiRes = await callGenerativeAI(sys, usr, true);
         var cleaned = aiRes.text.replace(/```json/gi, '').replace(/```/g, '').trim();
         var jsonMatch = cleaned.match(/\{[\s\S]*\}/);
@@ -2102,6 +2417,14 @@
           '<p class="text-sm font-black text-blue-800">' + (stats.hasInput ? p.bestType : (u.tam_rule === 'top3' ? '우수3교과' : '교과·학종')) + '</p>' +
         '</div>';
 
+      var recBox = document.getElementById('modal-rec-career-box');
+      if (recBox) {
+        var recLine = (p.recEval && p.recEval.label)
+          ? ('<span class="font-black ' + (p.recEval.status === 'missing' ? 'text-rose-700' : (p.recEval.status === 'satisfied' ? 'text-emerald-700' : 'text-indigo-800')) + '">' + (p.recEval.badge || '📚 권장과목') + ':</span> ' + p.recEval.label + (stats.hasInput && p.recJongDelta ? (' (학종 ' + (p.recJongDelta > 0 ? '+' : '') + p.recJongDelta + '% 반영)') : ''))
+          : '학과명을 검색하거나 위에서 이수 과목을 선택하면 권장과목 충족 여부가 표시됩니다.';
+        var cgLine = '<span class="font-black text-amber-900">⭐ 진로선택 성취도:</span> ' + p.careerLabel + (stats.hasInput && p.careerGyoProb ? (' (교과 ' + (p.careerGyoProb > 0 ? '+' : '') + p.careerGyoProb + '% · 학종 ' + (p.careerJongProb > 0 ? '+' : '') + p.careerJongProb + '%)') : '');
+        recBox.innerHTML = '<div>' + cgLine + '</div><div class="mt-0.5">' + recLine + '</div>';
+      }
       document.getElementById('modal-hakjong-text').textContent = it.hakjong;
       document.getElementById('modal-setek-text').textContent = it.setek;
       document.getElementById('modal-trend-text').textContent = it.trend3y;
@@ -2154,7 +2477,7 @@
         var avg9 = vals.reduce(function(a, b) { return a + b; }, 0) / vals.length;
         var fakeStats = { avg: avg9, avg9: avg9, count: vals.length, hasInput: true, gpa9: { kor: st.kor, math: st.math, eng: st.eng, satan: st.satan, gwatan: st.gwatan } };
         var ranked = NATIONAL_UNIVERSITIES.map(function(u) {
-          return { univ_name: u.univ_name, base9: Number(u.base9) || 3.0, prec: calcSusiPrecision(u, fakeStats, 0) };
+          return { univ_name: u.univ_name, base9: Number(u.base9) || 3.0, prec: calcSusiPrecision(u, fakeStats, 0, null, st.careerGrade || 'none', st.subs || []) };
         });
         ranked.sort(function(a, b) { return smartSortCompareItems(a, b, true, ''); });
 
@@ -2192,6 +2515,7 @@
     initSusiDatabase();
     syncAiStatusBadge();
     renderGpaInputs();
+    renderCareerAndSubjectsUI();
     convert5To9();
     renderAll();
     syncFromGoogleSheet(false);
