@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>수능애 수시 분석기 · 내신 0 세팅 + 사탐/과탐 분리 & 과목 목록 펼침 선택</title>
+  <title>수능애 수시 분석기 v2 · 대학별 정밀환산 · 구글시트 실시간 연동</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <style>
@@ -27,11 +27,15 @@
           수시
         </div>
         <div>
-          <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">수시 성적 판정 · 학과별 전국 대학 &amp; 3개년 입시경향 분석기</h1>
-          <p class="text-[11px] text-slate-500">① 내신 0.00 세팅 &amp; 사탐·과탐 분리 과목 선택 + ② 내신 무관 학과 검색 + ③ 3개년 경향·반영기준</p>
+          <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">수시 성적 정밀 판정 · 학과별 전국 대학 &amp; 3개년 입시경향 분석기</h1>
+          <p class="text-[11px] text-slate-500">대학별 교과·학종 반영비율 정밀 환산 · 구글시트 실시간 자동 연동 · 성적대 맞춤 추천 · 6장 시뮬레이션</p>
         </div>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="openSheetSyncModal()" id="header-sheet-sync-btn" class="px-3 py-2 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-950 text-xs font-extrabold transition cursor-pointer">
+          🔗 구글시트 실시간 연동
+        </button>
+        <input id="csv-db-file-input" type="file" accept=".csv,text/csv" onchange="handleCsvFileUpload(event)" class="hidden" />
         <a href="https://go-university.vercel.app/" class="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-extrabold transition">
           정시 분석기
         </a>
@@ -43,11 +47,11 @@
   </header>
 
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-    <!-- ==================== 1. 내 내신 점수 입력 (전 과목 0 세팅 + 사탐/과탐 분리 + 과목 펼침 선택) ==================== -->
+    <!-- ==================== 1. 내 내신 점수 입력 ==================== -->
     <section class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4 no-print">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2.5">
-          <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-extrabold">1. 내 내신 점수 입력 (과목별 선택 &amp; 점수 입력)</span>
+          <span class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">1. 내 내신 점수 입력 (과목별 선택 &amp; 점수 입력)</span>
           <div class="inline-flex p-1 rounded-2xl bg-amber-50 border border-amber-200">
             <button type="button" id="scale-5" onclick="setGradeScale(5)" class="px-3 py-1 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950 shadow-xs transition cursor-pointer">5등급제</button>
             <button type="button" id="scale-9" onclick="setGradeScale(9)" class="px-3 py-1 rounded-xl text-xs font-extrabold text-slate-700 hover:text-slate-950 transition cursor-pointer">9등급제</button>
@@ -56,37 +60,106 @@
             전 과목 0 초기화
           </button>
         </div>
-        <div class="text-right">
-          <span class="text-xs font-bold text-slate-500">입력 과목 평균: </span>
-          <span id="avg-gpa-display" class="text-lg font-black text-emerald-600 tabular-nums">0.00</span>
-          <span class="text-xs font-bold text-slate-700">등급</span>
-          <span id="active-sub-count" class="ml-2 text-[11px] font-bold text-slate-400">(입력 0과목)</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="virtual-student-select" onchange="applyVirtualStudent(this.value)" class="rounded-xl bg-indigo-50 border border-indigo-200 px-2.5 py-1 text-[11px] font-extrabold text-indigo-900 cursor-pointer">
+            <option value="">🧪 가상학생 빠른입력 (S01~S10 검증용)</option>
+            <option value="S01">S01 · 최상위 의약·SKY 균형형 (9등급 1.13)</option>
+            <option value="S02">S02 · 상위 자연 공대 수학강점 (수1.4/과1.6)</option>
+            <option value="S03">S03 · 상위 인문 국어·영어강점 (국1.5/영1.4)</option>
+            <option value="S04">S04 · 중상위 서울·경찰 지망형 (9등급 2.20)</option>
+            <option value="S05">S05 · 과목 편차 극심형 (우수3교과 유리)</option>
+            <option value="S06">S06 · 지방거점국립대 적정 자연형 (9등급 2.58)</option>
+            <option value="S07">S07 · 수도권 중위권 균형형 (9등급 3.00)</option>
+            <option value="S08">S08 · 교대·초등교육 지망형 (9등급 2.15)</option>
+            <option value="S09">S09 · 지방 사립·경찰/보건 실속형 (9등급 3.78)</option>
+            <option value="S10">S10 · 4등급 중반 학종·상향 도전형 (9등급 4.38)</option>
+          </select>
+          <button type="button" onclick="openBatchVerifyModal()" class="px-2.5 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold cursor-pointer">
+            📊 10명 일괄검증
+          </button>
         </div>
       </div>
 
       <div id="gpa-inputs-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 items-start"></div>
     </section>
 
-    <!-- ==================== 2. [내신 무관] 학과명 단독 검색 ==================== -->
-    <section class="bg-white rounded-3xl border-2 border-indigo-200 p-5 sm:p-6 shadow-xs space-y-4 no-print">
+    <!-- ==================== 2. 요약 카드 행 (정시 분석기와 동일 구조) ==================== -->
+    <section class="grid grid-cols-1 md:grid-cols-12 gap-4 no-print">
+      <div class="md:col-span-3 rounded-3xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white p-5 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold text-emerald-100">내 입력 평균 내신</span>
+          <span id="scale-badge-pill" class="px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-black">5등급제 기준</span>
+        </div>
+        <div class="my-2">
+          <span id="avg-gpa-display" class="text-4xl font-black tabular-nums">0.00</span>
+          <span class="text-sm font-bold text-emerald-100 ml-1">등급</span>
+        </div>
+        <p id="active-sub-count" class="text-[11px] text-emerald-100">입력 0과목 · 9등급 환산 0.00</p>
+      </div>
+
+      <!-- 지원 전략별 (클릭 시 우선 정렬) -->
+      <div class="md:col-span-3 rounded-3xl bg-white border border-slate-200 p-5 shadow-xs space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold text-slate-500">지원 전략별 (클릭 시 우선정렬)</span>
+          <button type="button" id="btn-reset-priority" onclick="selectPriorityTier('')" class="hidden text-[10px] font-black text-slate-400 hover:text-slate-700 cursor-pointer">기본순</button>
+        </div>
+        <div class="space-y-1 text-xs font-extrabold pt-0.5">
+          <button type="button" id="strat-btn-reach" onclick="selectPriorityTier('소신')" class="w-full flex justify-between items-center px-2 py-1 rounded-lg hover:bg-rose-50 transition cursor-pointer">
+            <span class="text-rose-600">소신·상향</span><span id="cnt-reach" class="text-slate-900">0개교</span>
+          </button>
+          <button type="button" id="strat-btn-fit" onclick="selectPriorityTier('적정')" class="w-full flex justify-between items-center px-2 py-1 rounded-lg hover:bg-blue-50 transition cursor-pointer">
+            <span class="text-blue-600">적정</span><span id="cnt-fit" class="text-slate-900">0개교</span>
+          </button>
+          <button type="button" id="strat-btn-safe" onclick="selectPriorityTier('안정')" class="w-full flex justify-between items-center px-2 py-1 rounded-lg hover:bg-emerald-50 transition cursor-pointer">
+            <span class="text-emerald-600">안정</span><span id="cnt-safe" class="text-slate-900">0개교</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="md:col-span-2 rounded-3xl bg-white border border-slate-200 p-5 shadow-xs flex flex-col justify-between">
+        <span class="text-xs font-extrabold text-emerald-600">● 교과 유리 추천</span>
+        <div><span id="cnt-gyogwa" class="text-3xl font-black text-slate-900">0</span><span class="text-xs font-bold text-slate-500 ml-1">개교</span></div>
+      </div>
+
+      <div class="md:col-span-2 rounded-3xl bg-white border border-slate-200 p-5 shadow-xs flex flex-col justify-between">
+        <span class="text-xs font-extrabold text-indigo-600">● 학종 추천</span>
+        <div><span id="cnt-jonghap" class="text-3xl font-black text-slate-900">0</span><span class="text-xs font-bold text-slate-500 ml-1">개교</span></div>
+      </div>
+
+      <div class="md:col-span-2 rounded-3xl bg-white border border-slate-200 p-5 shadow-xs flex flex-col justify-between">
+        <span class="text-xs font-extrabold text-amber-600">● 전체 조회 대학</span>
+        <div><span id="cnt-total" class="text-3xl font-black text-slate-900">150</span><span class="text-xs font-bold text-slate-500 ml-1">개교</span></div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. 학과명 검색 + 지역·정렬 필터 + DB 연동 바 ==================== -->
+    <section class="bg-white rounded-3xl border-2 border-indigo-200 p-5 sm:p-6 shadow-xs space-y-3.5 no-print">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <span class="px-2.5 py-0.5 rounded-lg bg-indigo-600 text-white text-[11px] font-extrabold">2. 내신 점수 무관 · 학과별 전국 대학 &amp; 3개년 경향 탐색</span>
-          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">원하는 학과만 치면 전국 대학과 합격 내신·수능·학종·세특·최근 3년 경향이 함께 뜹니다</h2>
+          <span class="px-2.5 py-0.5 rounded-lg bg-indigo-600 text-white text-[11px] font-extrabold">2. 학과별 전국 대학 탐색 &amp; 내 성적 정밀 환산</span>
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900 mt-1">학과명을 치면 전국 대학의 교과·학종 환산 내신, 수능최저, 세특 방향, 3개년 경향이 함께 뜹니다</h2>
         </div>
-        <span id="free-major-count-badge" class="px-3 py-1.5 rounded-2xl bg-indigo-50 text-indigo-700 text-xs font-black">0개 대학 조회됨</span>
+        <span id="free-major-count-badge" class="px-3 py-1.5 rounded-2xl bg-indigo-50 text-indigo-700 text-xs font-black">150개 대학 조회됨</span>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-        <input id="free-major-input" type="text" oninput="renderFreeMajorSearch()" onkeydown="if(event.key==='Enter') renderFreeMajorSearch()" placeholder="내신과 무관하게 학과명만 입력 (예: 경찰, 컴퓨터, 간호, 경영, 의예, 초등교육, 물리치료, 건축, 심리...)" class="sm:col-span-7 rounded-2xl border-2 border-indigo-300 focus:border-indigo-600 focus:outline-none px-4 py-2.5 text-sm font-bold text-slate-900" />
-        <select id="free-region-filter" onchange="renderFreeMajorSearch()" class="sm:col-span-3 rounded-2xl border border-slate-200 px-3 py-2.5 text-xs sm:text-sm font-bold text-slate-700">
-          <option value="all">전국 전체 지역</option>
+        <input id="free-major-input" type="text" oninput="renderFreeMajorSearch()" onkeydown="if(event.key==='Enter') renderFreeMajorSearch()" placeholder="학과명 또는 대학명 입력 (예: 경찰, 컴퓨터, 간호, 경영, 의예, 초등교육, 물리치료, 심리...)" class="sm:col-span-5 rounded-2xl border-2 border-indigo-300 focus:border-indigo-600 focus:outline-none px-4 py-2.5 text-sm font-bold text-slate-900" />
+        <select id="free-region-filter" onchange="renderFreeMajorSearch()" class="sm:col-span-2 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs sm:text-sm font-bold text-slate-700">
+          <option value="all">전국 전체 (4·2년제)</option>
+          <option value="4y">4년제 일반대학 전체</option>
+          <option value="2y">전문대학 (2·3년제)</option>
           <option value="서울">서울</option>
           <option value="경기·인천">경기·인천</option>
           <option value="전북·광주·전남">전북·전주·호남</option>
           <option value="대전·충청">대전·충청</option>
           <option value="대구·부산·영남">대구·부산·영남</option>
           <option value="강원·제주">강원·제주</option>
+        </select>
+        <select id="tier-filter" onchange="onTierDropdownChange()" class="sm:col-span-3 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs sm:text-sm font-bold text-slate-700">
+          <option value="전체" selected>내 성적대 맞춤 추천순(전체)</option>
+          <option value="안정">안정</option>
+          <option value="적정">적정</option>
+          <option value="소신">소신·상향(전체 포함)</option>
         </select>
         <button id="free-search-btn" type="button" onclick="renderFreeMajorSearch()" class="sm:col-span-2 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold px-3 py-2.5 transition cursor-pointer">
           전국 대학 보기
@@ -104,164 +177,229 @@
         <button type="button" onclick="setFreeMajor('약학')" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">약학과</button>
         <button type="button" onclick="setFreeMajor('물리치료')" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">물리치료학과</button>
         <button type="button" onclick="setFreeMajor('심리')" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">심리학과</button>
+        <button type="button" onclick="setFreeMajor('치기공')" class="px-2.5 py-1 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-700 text-xs font-bold cursor-pointer">치기공·방사선</button>
+        <button type="button" onclick="setFreeMajor('항공')" class="px-2.5 py-1 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-700 text-xs font-bold cursor-pointer">항공·호텔조리</button>
         <button type="button" onclick="setFreeMajor('')" class="px-2.5 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold cursor-pointer">전체 대학 보기</button>
       </div>
+
+      <!-- 구글 시트 실시간 연동 & CSV DB 관리 바 -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span id="db-source-badge" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-800 text-[11px] font-black">📊 기본 수시 DB (150개 대학 · 4년제 115 + 2년제 35)</span>
+          <button type="button" id="btn-sync-sheet-now" onclick="syncFromGoogleSheet(true)" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold cursor-pointer transition">🔄 시트 새로고침</button>
+          <button type="button" onclick="openSheetSyncModal()" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-900 text-[11px] font-extrabold cursor-pointer transition">🔗 시트 주소 설정</button>
+          <button type="button" onclick="triggerCsvUpload()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-800 text-[11px] font-extrabold cursor-pointer transition">📂 CSV 수동 올리기</button>
+          <button type="button" onclick="downloadCurrentDbCsv()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-100 text-slate-800 text-[11px] font-extrabold cursor-pointer transition">💾 CSV 저장</button>
+          <button type="button" id="btn-reset-default-db" onclick="resetToDefaultDb()" class="hidden px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-extrabold cursor-pointer transition">↺ 기본 DB 복원</button>
+        </div>
+        <span class="text-[10px] font-bold text-slate-400">구글 시트 공유(링크 있는 모든 사용자 · 뷰어) 시 모든 방문자에게 자동 반영</span>
+      </div>
+      <p id="list-summary-text" class="text-[11px] text-slate-500">총 150개 전국 대학(4년제 115 · 전문대 35) 수시 정밀 환산 준비 완료 · 점수를 입력하면 내 성적대 맞춤 추천순으로 자동 정렬됩니다.</p>
     </section>
 
-    <!-- ==================== 3. 하단 2열: 전국 대학 리스트 & 수시 6장 포트폴리오 ==================== -->
+    <!-- ==================== 4. 하단 2열: 전국 대학 리스트 & 우측 수시 6장 포트폴리오 + 시뮬레이션 ==================== -->
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <div class="lg:col-span-8 space-y-4 no-print">
         <div id="free-major-cards-grid" class="space-y-4"></div>
       </div>
 
-      <!-- 우측 수시 6장 포트폴리오 -->
-      <aside class="lg:col-span-4 rounded-3xl bg-[#0F172A] text-white p-5 sm:p-6 shadow-xl sticky top-20 space-y-4">
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="flex items-center gap-2">
-              <h2 class="text-base sm:text-lg font-extrabold">★ 수시 6장 포트폴리오</h2>
-              <span id="portfolio-count-badge" class="px-2 py-0.5 rounded-full bg-emerald-400 text-slate-950 text-xs font-black">0 / 6</span>
+      <!-- 우측 4컬럼 -->
+      <aside class="lg:col-span-4 space-y-5 sticky top-20">
+        <!-- 1) 수시 6장 포트폴리오 -->
+        <div class="rounded-3xl bg-[#0F172A] text-white p-5 sm:p-6 shadow-xl space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-base sm:text-lg font-extrabold">★ 수시 6장 포트폴리오</h2>
+                <span id="portfolio-count-badge" class="px-2 py-0.5 rounded-full bg-emerald-400 text-slate-950 text-xs font-black">0 / 6</span>
+              </div>
+              <p id="portfolio-summary-line" class="text-[11px] text-slate-400 mt-0.5">5등급제 · 내신 0.00등급(미입력)</p>
             </div>
-            <p id="portfolio-summary-line" class="text-[11px] text-slate-400 mt-0.5">5등급제 · 내신 0.00등급(미입력)</p>
+            <button type="button" onclick="clearPortfolio()" class="text-[11px] text-slate-400 hover:text-white underline cursor-pointer no-print">초기화</button>
           </div>
-          <button type="button" onclick="clearPortfolio()" class="text-[11px] text-slate-400 hover:text-white underline cursor-pointer no-print">초기화</button>
+
+          <div id="portfolio-list" class="min-h-[180px] max-h-[340px] overflow-y-auto space-y-2.5 pr-1"></div>
+
+          <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-800 no-print">
+            <button type="button" onclick="copyPortfolioText()" class="py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition cursor-pointer">
+              카톡/텍스트 복사
+            </button>
+            <button type="button" onclick="window.print()" class="py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold transition cursor-pointer">
+              인쇄 / PDF 저장
+            </button>
+          </div>
         </div>
 
-        <div id="portfolio-list" class="min-h-[220px] max-h-[420px] overflow-y-auto space-y-2.5 pr-1"></div>
+        <!-- 2) 수시 6장 합격 시뮬레이션 & 전략 밸런스 진단 -->
+        <div class="rounded-3xl bg-emerald-50 border-2 border-emerald-400 p-5 shadow-xs space-y-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-black">수시 6장 시뮬레이션</span>
+              <h3 class="text-sm sm:text-base font-black text-emerald-950 mt-1">포트폴리오 합격 여부 &amp; 밸런스</h3>
+            </div>
+            <button type="button" onclick="runSusiSimulation(true)" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black cursor-pointer no-print">
+              시뮬레이션
+            </button>
+          </div>
 
-        <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-800 no-print">
-          <button type="button" onclick="copyPortfolioText()" class="py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition cursor-pointer">
-            카톡/텍스트 복사
-          </button>
-          <button type="button" onclick="window.print()" class="py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold transition cursor-pointer">
-            인쇄 / PDF 저장
-          </button>
+          <div class="flex items-center justify-between gap-2 text-xs font-bold text-slate-700 bg-white rounded-xl px-3 py-2 border border-emerald-200">
+            <span id="sim-status-text">수시 6장 기준 교과·학종 예측</span>
+            <span id="sim-pass-badge" class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-black">합격 유력 0/0</span>
+          </div>
+
+          <div id="sim-cards-box" class="space-y-2">
+            <p class="text-xs text-slate-500 text-center py-3 bg-white/80 rounded-2xl border border-emerald-100">
+              위 수시 6장 포트폴리오에 대학을 담으면 각 대학의 교과·학종 예상 합격 확률과 상향/적정/안정 밸런스가 진단됩니다.
+            </p>
+          </div>
+
+          <div id="sim-balance-box" class="hidden rounded-2xl bg-slate-900 text-slate-100 p-3 text-[11px] leading-relaxed"></div>
         </div>
       </aside>
     </section>
   </main>
 
+  <!-- 구글 시트 실시간 연동 설정 모달 -->
+  <div id="sheet-sync-modal" onclick="if(event.target===this) closeSheetSyncModal()" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-start justify-between border-b border-slate-100 pb-3">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-900 text-[11px] font-extrabold">4단계 · 수시 실시간 자동 DB 연동</span>
+          <h3 class="text-lg font-black text-slate-900 mt-1">수시 구글 시트 실시간 연동 설정</h3>
+        </div>
+        <button type="button" onclick="closeSheetSyncModal()" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-sm cursor-pointer">✕</button>
+      </div>
+
+      <div class="rounded-2xl bg-emerald-50/70 border border-emerald-200 p-3.5 space-y-1.5 text-xs text-emerald-950">
+        <p class="font-black">📌 구글 시트에서 꼭 1번만 켜야 할 설정 (10초)</p>
+        <p class="text-[11px] leading-relaxed">
+          1) 아래 연결된 수시 구글 시트 우측 상단 <strong>[공유]</strong> 클릭 → 일반 액세스를 <strong>[링크가 있는 모든 사용자 · 뷰어]</strong>로 변경 후 완료.<br/>
+          2) 이제 시트에서 교과/학종 컷·반영비율·수능최저를 고치면 사이트에 접속하는 <strong>모든 학생·학부모 화면에 자동 반영</strong>됩니다.
+        </p>
+      </div>
+
+      <div class="space-y-2.5 text-xs">
+        <div>
+          <label for="sheet-url-input" class="block font-extrabold text-slate-700 mb-1">구글 시트 주소 (일반 링크 또는 웹에 게시 CSV 링크)</label>
+          <input id="sheet-url-input" type="text" placeholder="https://docs.google.com/spreadsheets/d/..." class="w-full rounded-2xl border-2 border-slate-200 focus:border-emerald-500 focus:outline-none px-3.5 py-2 text-xs font-bold" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="sheet-tab-input" class="block font-extrabold text-slate-700 mb-1">시트 탭 이름</label>
+            <input id="sheet-tab-input" type="text" value="susi_data" class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold" />
+          </div>
+          <div class="flex flex-col justify-end">
+            <a id="sheet-open-link" href="https://docs.google.com/spreadsheets/d/12oD-9O53sZt1Epnm65FasN69V3MaENgRcUUT8d56QAc/edit" target="_blank" rel="noopener" class="w-full text-center py-2 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold transition">
+              📄 수시 구글 시트 열기 ↗
+            </a>
+          </div>
+        </div>
+        <div id="sheet-sync-status-msg" class="rounded-xl bg-slate-900 text-slate-100 px-3 py-2.5 text-[11px] leading-relaxed">
+          기본 수시 DB(150개 대학)가 내장되어 있으며, 연결된 시트가 공개 공유 상태이면 접속 시 최신 데이터를 자동으로 불러옵니다.
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <button type="button" onclick="resetSheetUrlToDefault()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold cursor-pointer">기본 주소 복원</button>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeSheetSyncModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold cursor-pointer">닫기</button>
+          <button type="button" id="btn-modal-test-sync" onclick="saveAndSyncGoogleSheet()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black cursor-pointer">저장 및 지금 동기화</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3단계 · 가상학생 S01~S10 일괄 검증 모달 -->
+  <div id="batch-verify-modal" onclick="if(event.target===this) closeBatchVerifyModal()" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-3xl max-w-4xl w-full max-h-[88vh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-start justify-between border-b border-slate-100 pb-3 gap-3">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-900 text-[11px] font-extrabold">3단계 · 수시 정밀 환산 정확도 점검</span>
+          <h3 class="text-lg sm:text-xl font-black text-slate-900 mt-1">가상학생 10명(S01~S10) 수시 일괄 검증 리포트</h3>
+          <p id="batch-verify-sub" class="text-xs text-slate-500 mt-0.5">현재 적용된 수시 DB 기준으로 학생 유형별 맞춤 추천 TOP 3 대학과 교과/학종 판정을 한눈에 확인합니다.</p>
+        </div>
+        <button type="button" onclick="closeBatchVerifyModal()" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-sm cursor-pointer shrink-0">✕</button>
+      </div>
+
+      <div class="overflow-x-auto rounded-2xl border border-slate-200">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead>
+            <tr class="bg-slate-100 text-slate-700 font-extrabold border-b border-slate-200">
+              <th class="py-2.5 px-3 whitespace-nowrap">학생 유형</th>
+              <th class="py-2.5 px-3 whitespace-nowrap">내신 성적 (9등급 기준)</th>
+              <th class="py-2.5 px-3">맞춤 추천 TOP 3 (교과·학종 정밀 환산)</th>
+              <th class="py-2.5 px-3 whitespace-nowrap text-center">불러오기</th>
+            </tr>
+          </thead>
+          <tbody id="batch-verify-tbody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
   <script>
-    var NATIONAL_UNIVERSITIES = [
-      // 서울권
-      { univ: '서울대학교', region: '서울', city: '서울 관악', base9: 1.25, tags: ['all','med','nur','edu','eng','biz','art'], polName: '', criteria: '교과이수 기준 충족 + 서류·면접 종합평가(지균 추천인원 제한·면접 반영)', trend3y: '최근 3개년 최상위권 안정세 유지, 모집단위별 충원·면접 변별력 지속' },
-      { univ: '연세대학교', region: '서울', city: '서울 서대문', base9: 1.48, tags: ['all','med','nur','edu','eng','biz','art'], polName: '', criteria: '활동우수형 서류+면접(최저 미적용), 추천형 교과+서류·면접 구조 확인', trend3y: '최근 3개년 면접·서류 일관성 중요도 유지, 최저 미적용 전형 실질 경쟁률 높음' },
-      { univ: '고려대학교', region: '서울', city: '서울 성북', base9: 1.52, tags: ['all','med','nur','edu','eng','biz','art'], polName: '', criteria: '학업우수형·계열적합형 등 전형별 수능최저 유무 및 면접 방식 상이', trend3y: '최근 3개년 전형별 최저·면접 구조 조정에 따라 모집단위별 합격선 편차 존재' },
-      { univ: '서강대학교', region: '서울', city: '서울 마포', base9: 1.75, tags: ['all','eng','biz'], polName: '', criteria: '서류 100% 선발 중심, 다전공 연계 및 주요 교과 균형 성취 중시', trend3y: '최근 3개년 서류 충실도·학업역량 중심 안정세, 다전공 선호도 유지' },
-      { univ: '성균관대학교', region: '서울', city: '서울 종로·수원', base9: 1.72, tags: ['all','med','edu','eng','biz','art'], polName: '', criteria: '계열모집/학과모집 구분, 서류 100% 전형 다수 및 모집단위별 최저 확인', trend3y: '최근 3개년 계열·학과모집 구조 및 첨단·반도체/SW 계열 선호도 강세' },
-      { univ: '한양대학교', region: '서울', city: '서울 성동', base9: 1.78, tags: ['all','med','nur','edu','eng','biz','art'], polName: '', criteria: '서류형(면접 없음)·추천형·면접형 구분, 수능최저 미적용 기조', trend3y: '최근 3개년 최저 미적용 기조 속 내신·세특 밀도 경쟁 치열' },
-      { univ: '중앙대학교', region: '서울', city: '서울 동작·안성', base9: 1.98, tags: ['all','med','nur','edu','eng','biz','art'], polName: '', criteria: 'CAU융합형인재·CAU탐구형인재 및 지역균형 교과전형 최저 기준 확인', trend3y: '최근 3개년 탐구형·융합형 전형 세분화 이후 서류 평가 초점 명확화' },
-      { univ: '경희대학교', region: '서울', city: '서울 동대문·수원', base9: 2.02, tags: ['all','med','nur','eng','biz','art'], polName: '', criteria: '네오르네상스(서류+면접)·지역균형(교과+교과종합평가) 반영 구조', trend3y: '최근 3개년 면접형·교과종합평가 병행 기조 유지, 모집단위별 충원율 변동 확인 필요' },
-      { univ: '한국외국어대학교', region: '서울', city: '서울 동대문·용인', base9: 2.18, tags: ['all','edu','eng','biz'], polName: '', criteria: '어문·국제·상경·융합 계열별 전형 반영비율 및 어학/교과 기준 확인', trend3y: '최근 3개년 계열·전형별 합격선 흐름 비교적 안정적 유지' },
-      { univ: '서울시립대학교', region: '서울', city: '서울 동대문', base9: 2.08, tags: ['all','eng','biz','art'], polName: '', criteria: '지역균형·학생부종합 전형별 교과/서류 비율 및 등록금·공공성 특징', trend3y: '최근 3개년 서울권 가성비 선호 속 모집단위별 경쟁률·충원율 편차 존재' },
-      { univ: '이화여자대학교', region: '서울', city: '서울 서대문', base9: 1.95, tags: ['all','med','nur','edu','eng','biz','art'], polName: '', criteria: '미래인재·고교추천 등 전형별 서류/면접 및 수능최저 적용 여부 확인', trend3y: '최근 3개년 전형별 최저·면접 반영 변화에 따른 모집단위별 컷 변동 확인 필요' },
-      { univ: '건국대학교', region: '서울', city: '서울 광진', base9: 2.25, tags: ['all','med','edu','eng','biz','art'], polName: '', criteria: 'KU자기추천(서류+면접)·KU학교추천(교과+서류) 등 전형별 기준 상이', trend3y: '최근 3개년 전공 연계 활동·세특 깊이와 면접 준비도 중요성 지속' },
-      { univ: '동국대학교', region: '서울', city: '서울 중구', base9: 2.32, tags: ['all','pol','edu','eng','biz','art'], polName: '경찰행정학부', criteria: 'Do Dream(학종 서류+면접)·학교장추천인재(교과+최저) 구조 확인', trend3y: '최근 3개년 경찰행정·경영·AI 계열 선호도 높고 전형별 충원폭 확인 필요' },
-      { univ: '홍익대학교', region: '서울', city: '서울 마포', base9: 2.35, tags: ['all','edu','eng','biz','art'], polName: '', criteria: '학교생활우수자(학종)·교과전형 및 미술/자율전공 계열 기준 확인', trend3y: '최근 3개년 주요 교과·서류 경쟁률과 충원합격 흐름 안정세' },
-      { univ: '숙명여자대학교', region: '서울', city: '서울 용산', base9: 2.38, tags: ['all','med','edu','eng','biz','art'], polName: '', criteria: '숙명인재·지역균형 등 전형별 교과/서류 반영비율 및 최저 확인', trend3y: '최근 3개년 모집단위별 내신·서류 합격선 큰 틀에서 유지' },
-      { univ: '국민대학교', region: '서울', city: '서울 성북', base9: 2.52, tags: ['all','eng','biz','art'], polName: '', criteria: '국민프런티어·학교생활우수자 등 학종/교과 전형 기준 확인', trend3y: '최근 3개년 공학·경영·디자인 계열 지원 수요 꾸준' },
-      { univ: '숭실대학교', region: '서울', city: '서울 동작', base9: 2.55, tags: ['all','eng','biz'], polName: '', criteria: 'SSU미래인재·학생부우수자 등 전형별 최저 적용 여부 확인', trend3y: '최근 3개년 IT·상경 계열 중심 지원 흐름 유지, 최저 충족 시 유리한 전형 구분' },
-      { univ: '세종대학교', region: '서울', city: '서울 광진', base9: 2.58, tags: ['all','eng','biz','art'], polName: '', criteria: '창의인재·지역균형 등 전형별 반영과목 및 면접/최저 기준 확인', trend3y: '최근 3개년 SW·AI·관광·공학 계열 중심 경쟁률·충원율 확인 필요' },
-      { univ: '광운대학교', region: '서울', city: '서울 노원', base9: 2.75, tags: ['all','eng','biz'], polName: '', criteria: '광운참빛인재·교과전형 등 전자·정보·SW 계열 중심 반영 기준 확인', trend3y: '최근 3개년 이공·정보통신 계열 강세 속 전형별 합격선 흐름 유지' },
-      { univ: '서울과학기술대학교', region: '서울', city: '서울 노원', base9: 2.38, tags: ['all','eng','biz','art'], polName: '', criteria: '국립대 학비 경쟁력 + 학종/교과 전형별 반영과목·최저 확인', trend3y: '최근 3개년 서울권 국립대 선호로 공학·디자인 계열 지원 열기 지속' },
-      { univ: '서울교육대학교', region: '서울', city: '서울 서초', base9: 2.15, tags: ['edu'], polName: '', criteria: '교직적성·인성 중심 학종/면접 및 교과이수 충실도 확인', trend3y: '최근 3개년 교대 학령인구·임용 환경 변화 속 지원자 수·합격선 변동 점검 필요' },
+    var CUSTOM_SUSI_DB_KEY = 'suneungae_susi_custom_db_v3';
+    var LIVE_SUSI_SHEET_CFG_KEY = 'suneungae_susi_live_sheet_cfg_v1';
+    var DEFAULT_LIVE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/12oD-9O53sZt1Epnm65FasN69V3MaENgRcUUT8d56QAc/edit';
+    var DEFAULT_LIVE_SHEET_TAB = 'susi_data';
+    var liveSheetConfig = { url: DEFAULT_LIVE_SHEET_URL, tab: DEFAULT_LIVE_SHEET_TAB };
+    var isLiveSheetConnected = false;
+    var isUsingCustomDb = false;
+    var lastLiveSyncTime = '';
+    var currentDbLabel = '기본 수시 DB (150개 대학 · 4년제 115 + 2년제 35)';
 
-      // 경기·인천권
-      { univ: '인하대학교', region: '경기·인천', city: '인천 미추홀', base9: 2.62, tags: ['all','med','nur','edu','eng','biz'], polName: '', criteria: '인하미래인재·교과우수자 전형별 최저·반영과목 확인', trend3y: '최근 3개년 인천·경기권 상위권 수요 유지, 공학·자연·보건 계열 주목' },
-      { univ: '아주대학교', region: '경기·인천', city: '경기 수원', base9: 2.58, tags: ['all','med','nur','eng','biz'], polName: '', criteria: 'ACE전형(학종)·교과전형별 반영비율 및 최저 미적용 여부 확인', trend3y: '최근 3개년 공학·의약·SW 계열 경쟁력 유지, 서류/교과 전형별 전략 분리' },
-      { univ: '가천대학교', region: '경기·인천', city: '경기 성남', base9: 2.92, tags: ['all','pol','med','nur','eng','biz','art'], polName: '경찰안보학과', criteria: '가천바람개비(학종)·지역균형(교과) 등 전형별 반영과목 및 최저 확인', trend3y: '최근 3개년 대규모 모집·전형 다양화로 충원합격 폭이 큰 편' },
-      { univ: '단국대학교', region: '경기·인천', city: '경기 용인·천안', base9: 2.72, tags: ['all','med','nur','edu','eng','biz','art'], polName: '', criteria: 'DKU인재·교과우수자 등 죽전·천안 캠퍼스별 전형 구조 확인', trend3y: '최근 3개년 캠퍼스·모집단위별 합격선 차이 뚜렷, 전형별 요강 대조 필수' },
-      { univ: '한국항공대학교', region: '경기·인천', city: '경기 고양', base9: 2.78, tags: ['eng','biz'], polName: '', criteria: '항공·우주·물류·SW 특화 계열 교과/학종 반영 기준 확인', trend3y: '최근 3개년 항공·모빌리티 특화 선호도 유지' },
-      { univ: '경기대학교', region: '경기·인천', city: '경기 수원', base9: 3.05, tags: ['all','pol','eng','biz','art'], polName: '경찰행정학과', criteria: 'KGU학생부종합·교과성적우수자 전형별 반영과목·면접 확인', trend3y: '최근 3개년 경찰행정·관광·인문사회 계열 지원 꾸준' },
-      { univ: '인천대학교', region: '경기·인천', city: '인천 연수', base9: 2.88, tags: ['all','edu','eng','biz','art'], polName: '', criteria: '국립대(인천) 교과·종합 전형별 반영과목 및 전형방법 확인', trend3y: '최근 3개년 국립대 등록금 장점과 모집단위별 경쟁률·충원율 확인 필요' },
-      { univ: '한국공학대학교', region: '경기·인천', city: '경기 시흥', base9: 3.25, tags: ['eng','biz'], polName: '', criteria: '공학·IT 계열 중심 교과/종합 전형 반영 기준 확인', trend3y: '최근 3개년 수도권 공학계열 지원자 흐름 유지' },
-      { univ: '한양대학교(ERICA)', region: '경기·인천', city: '경기 안산', base9: 2.52, tags: ['all','med','eng','biz','art'], polName: '', criteria: '학종·교과 전형별 공학/약학/상경 반영 기준 및 최저 확인', trend3y: '최근 3개년 수도권 공학·약학 계열 선호도 높고 전형별 충원율 참고 필요' },
-      { univ: '경인교육대학교', region: '경기·인천', city: '인천 계양·안양', base9: 2.45, tags: ['edu'], polName: '', criteria: '교직적성·학업역량 중심 학종/면접 반영 구조 확인', trend3y: '최근 3개년 교대 지원 추세·면접 반영 비율 변동 점검 필요' },
-      { univ: '용인대학교', region: '경기·인천', city: '경기 용인', base9: 3.35, tags: ['pol','nur','biz','art'], polName: '경찰행정학과', criteria: '교과/종합 전형별 반영교과 및 경찰·무도·보건 계열 특성 확인', trend3y: '최근 3개년 경찰·체육·보건 계열 지원 흐름 유지' },
+    // 150개 전국 대학 기본 수시 DB (구글 시트 susi_data 탭과 1:1 동일)
+    var DEFAULT_SUSI_UNIVS = [{"id": "snu", "univ_name": "서울대학교", "region": "서울", "city": "서울 관악", "base9": 1.25, "tags": "all,med,nur,edu,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 30, "w_eng": 20, "w_tam": 25, "tam_rule": "balanced", "cut9_gyogwa": 1.18, "cut9_jonghap": 1.35, "min_suneung": "지균 3합7 / 일반 미적용", "rate_3yr": 7.8, "add_pass_pct": 35, "criteria": "교과이수 기준 충족 + 서류·면접 종합평가(지균 추천인원 제한·면접 반영)", "trend3y": "최근 3개년 최상위권 안정세 유지, 모집단위별 충원·면접 변별력 지속"}, {"id": "yonsei", "univ_name": "연세대학교", "region": "서울", "city": "서울 서대문", "base9": 1.48, "tags": "all,med,nur,edu,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 30, "w_eng": 20, "w_tam": 25, "tam_rule": "balanced", "cut9_gyogwa": 1.38, "cut9_jonghap": 1.58, "min_suneung": "추천·활동 미적용", "rate_3yr": 11.4, "add_pass_pct": 95, "criteria": "활동우수형 서류+면접(최저 미적용), 추천형 교과+서류·면접 구조 확인", "trend3y": "최근 3개년 면접·서류 일관성 중요도 유지, 최저 미적용 전형 실질 경쟁률 높음"}, {"id": "korea", "univ_name": "고려대학교", "region": "서울", "city": "서울 성북", "base9": 1.52, "tags": "all,med,nur,edu,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 30, "w_eng": 20, "w_tam": 25, "tam_rule": "balanced", "cut9_gyogwa": 1.42, "cut9_jonghap": 1.65, "min_suneung": "교과 3합7 / 학종 4합8", "rate_3yr": 12.1, "add_pass_pct": 115, "criteria": "학업우수형·계열적합형 등 전형별 수능최저 유무 및 면접 방식 상이", "trend3y": "최근 3개년 전형별 최저·면접 구조 조정에 따라 모집단위별 합격선 편차 존재"}, {"id": "sogang", "univ_name": "서강대학교", "region": "서울", "city": "서울 마포", "base9": 1.75, "tags": "all,eng,biz", "pol_name": "", "w_kor": 25, "w_math": 35, "w_eng": 20, "w_tam": 20, "tam_rule": "balanced", "cut9_gyogwa": 1.62, "cut9_jonghap": 1.88, "min_suneung": "교과 3합7 / 학종 미적용", "rate_3yr": 13.5, "add_pass_pct": 130, "criteria": "서류 100% 선발 중심, 다전공 연계 및 주요 교과 균형 성취 중시", "trend3y": "최근 3개년 서류 충실도·학업역량 중심 안정세, 다전공 선호도 유지"}, {"id": "skku", "univ_name": "성균관대학교", "region": "서울", "city": "서울 종로·수원", "base9": 1.72, "tags": "all,med,edu,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 30, "w_eng": 20, "w_tam": 25, "tam_rule": "balanced", "cut9_gyogwa": 1.6, "cut9_jonghap": 1.85, "min_suneung": "교과 3합7 / 학종 미적용", "rate_3yr": 14.2, "add_pass_pct": 135, "criteria": "계열모집/학과모집 구분, 서류 100% 전형 다수 및 모집단위별 최저 확인", "trend3y": "최근 3개년 계열·학과모집 구조 및 첨단·반도체/SW 계열 선호도 강세"}, {"id": "hanyang", "univ_name": "한양대학교", "region": "서울", "city": "서울 성동", "base9": 1.78, "tags": "all,med,nur,edu,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 30, "w_eng": 20, "w_tam": 25, "tam_rule": "balanced", "cut9_gyogwa": 1.65, "cut9_jonghap": 1.92, "min_suneung": "교과 3합7 / 학종 미적용", "rate_3yr": 15.6, "add_pass_pct": 125, "criteria": "서류형(면접 없음)·추천형·면접형 구분, 수능최저 미적용 기조", "trend3y": "최근 3개년 최저 미적용 기조 속 내신·세특 밀도 경쟁 치열"}, {"id": "cau", "univ_name": "중앙대학교", "region": "서울", "city": "서울 동작·안성", "base9": 1.98, "tags": "all,med,nur,edu,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 30, "w_eng": 20, "w_tam": 25, "tam_rule": "balanced", "cut9_gyogwa": 1.86, "cut9_jonghap": 2.16, "min_suneung": "교과 2합5~3합7 / 학종 미적용", "rate_3yr": 13.2, "add_pass_pct": 120, "criteria": "CAU융합형인재·CAU탐구형인재 및 지역균형 교과전형 최저 기준 확인", "trend3y": "최근 3개년 탐구형·융합형 전형 세분화 이후 서류 평가 초점 명확화"}, {"id": "khu", "univ_name": "경희대학교", "region": "서울", "city": "서울 동대문·수원", "base9": 2.02, "tags": "all,med,nur,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 30, "w_eng": 20, "w_tam": 25, "tam_rule": "balanced", "cut9_gyogwa": 1.9, "cut9_jonghap": 2.2, "min_suneung": "교과 2합5~3합7 / 학종 미적용", "rate_3yr": 13.2, "add_pass_pct": 120, "criteria": "네오르네상스(서류+면접)·지역균형(교과+교과종합평가) 반영 구조", "trend3y": "최근 3개년 면접형·교과종합평가 병행 기조 유지, 모집단위별 충원율 변동 확인 필요"}, {"id": "hufs", "univ_name": "한국외국어대학교", "region": "서울", "city": "서울 동대문·용인", "base9": 2.18, "tags": "all,edu,eng,biz", "pol_name": "", "w_kor": 30, "w_math": 20, "w_eng": 30, "w_tam": 20, "tam_rule": "best", "cut9_gyogwa": 2.06, "cut9_jonghap": 2.38, "min_suneung": "교과 2합4 / 학종 미적용", "rate_3yr": 11.8, "add_pass_pct": 115, "criteria": "어문·국제·상경·융합 계열별 전형 반영비율 및 어학/교과 기준 확인", "trend3y": "최근 3개년 계열·전형별 합격선 흐름 비교적 안정적 유지"}, {"id": "uos", "univ_name": "서울시립대학교", "region": "서울", "city": "서울 동대문", "base9": 2.08, "tags": "all,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 30, "w_eng": 20, "w_tam": 25, "tam_rule": "balanced", "cut9_gyogwa": 1.98, "cut9_jonghap": 2.3, "min_suneung": "교과 3합7 / 학종 미적용", "rate_3yr": 12.4, "add_pass_pct": 110, "criteria": "지역균형·학생부종합 전형별 교과/서류 비율 및 등록금·공공성 특징", "trend3y": "최근 3개년 서울권 가성비 선호 속 모집단위별 경쟁률·충원율 편차 존재"}, {"id": "ewha", "univ_name": "이화여자대학교", "region": "서울", "city": "서울 서대문", "base9": 1.95, "tags": "all,med,nur,edu,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 30, "w_eng": 20, "w_tam": 25, "tam_rule": "balanced", "cut9_gyogwa": 1.83, "cut9_jonghap": 2.13, "min_suneung": "교과 2합5~3합7 / 학종 미적용", "rate_3yr": 13.2, "add_pass_pct": 120, "criteria": "미래인재·고교추천 등 전형별 서류/면접 및 수능최저 적용 여부 확인", "trend3y": "최근 3개년 전형별 최저·면접 반영 변화에 따른 모집단위별 컷 변동 확인 필요"}, {"id": "konkuk", "univ_name": "건국대학교", "region": "서울", "city": "서울 광진", "base9": 2.25, "tags": "all,med,edu,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 30, "w_eng": 20, "w_tam": 25, "tam_rule": "best", "cut9_gyogwa": 2.13, "cut9_jonghap": 2.47, "min_suneung": "교과 2합5~3합8 / 학종 미적용", "rate_3yr": 13.8, "add_pass_pct": 125, "criteria": "KU자기추천(서류+면접)·KU학교추천(교과+서류) 등 전형별 기준 상이", "trend3y": "최근 3개년 전공 연계 활동·세특 깊이와 면접 준비도 중요성 지속"}, {"id": "dongguk", "univ_name": "동국대학교", "region": "서울", "city": "서울 중구", "base9": 2.32, "tags": "all,pol,edu,eng,biz,art", "pol_name": "경찰행정학부", "w_kor": 30, "w_math": 25, "w_eng": 25, "w_tam": 20, "tam_rule": "best", "cut9_gyogwa": 2.2, "cut9_jonghap": 2.54, "min_suneung": "교과 2합5~3합8 / 학종 미적용", "rate_3yr": 13.8, "add_pass_pct": 125, "criteria": "Do Dream(학종 서류+면접)·학교장추천인재(교과+최저) 구조 확인", "trend3y": "최근 3개년 경찰행정·경영·AI 계열 선호도 높고 전형별 충원폭 확인 필요"}, {"id": "hongik", "univ_name": "홍익대학교", "region": "서울", "city": "서울 마포", "base9": 2.35, "tags": "all,edu,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 30, "w_eng": 20, "w_tam": 25, "tam_rule": "balanced", "cut9_gyogwa": 2.23, "cut9_jonghap": 2.57, "min_suneung": "교과 2합5~3합8 / 학종 미적용", "rate_3yr": 13.8, "add_pass_pct": 125, "criteria": "학교생활우수자(학종)·교과전형 및 미술/자율전공 계열 기준 확인", "trend3y": "최근 3개년 주요 교과·서류 경쟁률과 충원합격 흐름 안정세"}, {"id": "sookmyung", "univ_name": "숙명여자대학교", "region": "서울", "city": "서울 용산", "base9": 2.38, "tags": "all,med,edu,eng,biz,art", "pol_name": "", "w_kor": 30, "w_math": 25, "w_eng": 25, "w_tam": 20, "tam_rule": "balanced", "cut9_gyogwa": 2.26, "cut9_jonghap": 2.6, "min_suneung": "교과 2합5~3합8 / 학종 미적용", "rate_3yr": 13.8, "add_pass_pct": 125, "criteria": "숙명인재·지역균형 등 전형별 교과/서류 반영비율 및 최저 확인", "trend3y": "최근 3개년 모집단위별 내신·서류 합격선 큰 틀에서 유지"}, {"id": "kookmin", "univ_name": "국민대학교", "region": "서울", "city": "서울 성북", "base9": 2.52, "tags": "all,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 30, "w_eng": 20, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 2.42, "cut9_jonghap": 2.77, "min_suneung": "교과 2합5~6 / 학종 미적용", "rate_3yr": 11.5, "add_pass_pct": 130, "criteria": "국민프런티어·학교생활우수자 등 학종/교과 전형 기준 확인", "trend3y": "최근 3개년 공학·경영·디자인 계열 지원 수요 꾸준"}, {"id": "ssu", "univ_name": "숭실대학교", "region": "서울", "city": "서울 동작", "base9": 2.55, "tags": "all,eng,biz", "pol_name": "", "w_kor": 20, "w_math": 35, "w_eng": 20, "w_tam": 25, "tam_rule": "best", "cut9_gyogwa": 2.45, "cut9_jonghap": 2.8, "min_suneung": "교과 2합5~6 / 학종 미적용", "rate_3yr": 11.5, "add_pass_pct": 130, "criteria": "SSU미래인재·학생부우수자 등 전형별 최저 적용 여부 확인", "trend3y": "최근 3개년 IT·상경 계열 중심 지원 흐름 유지, 최저 충족 시 유리한 전형 구분"}, {"id": "sejong", "univ_name": "세종대학교", "region": "서울", "city": "서울 광진", "base9": 2.58, "tags": "all,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 30, "w_eng": 20, "w_tam": 25, "tam_rule": "best", "cut9_gyogwa": 2.48, "cut9_jonghap": 2.83, "min_suneung": "교과 2합5~6 / 학종 미적용", "rate_3yr": 11.5, "add_pass_pct": 130, "criteria": "창의인재·지역균형 등 전형별 반영과목 및 면접/최저 기준 확인", "trend3y": "최근 3개년 SW·AI·관광·공학 계열 중심 경쟁률·충원율 확인 필요"}, {"id": "kwangwoon", "univ_name": "광운대학교", "region": "서울", "city": "서울 노원", "base9": 2.75, "tags": "all,eng,biz", "pol_name": "", "w_kor": 20, "w_math": 35, "w_eng": 20, "w_tam": 25, "tam_rule": "best", "cut9_gyogwa": 2.65, "cut9_jonghap": 3.0, "min_suneung": "교과 2합5~6 / 학종 미적용", "rate_3yr": 11.5, "add_pass_pct": 130, "criteria": "광운참빛인재·교과전형 등 전자·정보·SW 계열 중심 반영 기준 확인", "trend3y": "최근 3개년 이공·정보통신 계열 강세 속 전형별 합격선 흐름 유지"}, {"id": "seoultech", "univ_name": "서울과학기술대학교", "region": "서울", "city": "서울 노원", "base9": 2.38, "tags": "all,eng,biz,art", "pol_name": "", "w_kor": 20, "w_math": 35, "w_eng": 20, "w_tam": 25, "tam_rule": "best", "cut9_gyogwa": 2.28, "cut9_jonghap": 2.63, "min_suneung": "교과 2합5~6 / 학종 미적용", "rate_3yr": 11.5, "add_pass_pct": 130, "criteria": "국립대 학비 경쟁력 + 학종/교과 전형별 반영과목·최저 확인", "trend3y": "최근 3개년 서울권 국립대 선호로 공학·디자인 계열 지원 열기 지속"}, {"id": "snue", "univ_name": "서울교육대학교", "region": "서울", "city": "서울 서초", "base9": 2.15, "tags": "edu", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "balanced", "cut9_gyogwa": 2.0, "cut9_jonghap": 2.35, "min_suneung": "일부 4합11~12 / 학종 미적용", "rate_3yr": 5.8, "add_pass_pct": 70, "criteria": "교직적성·인성 중심 학종/면접 및 교과이수 충실도 확인", "trend3y": "최근 3개년 교대 학령인구·임용 환경 변화 속 지원자 수·합격선 변동 점검 필요"}, {"id": "inha", "univ_name": "인하대학교", "region": "경기·인천", "city": "인천 미추홀", "base9": 2.62, "tags": "all,med,nur,edu,eng,biz", "pol_name": "", "w_kor": 20, "w_math": 35, "w_eng": 20, "w_tam": 25, "tam_rule": "sci_prefer", "cut9_gyogwa": 2.52, "cut9_jonghap": 2.87, "min_suneung": "교과 2합5~6 / 학종 미적용", "rate_3yr": 11.2, "add_pass_pct": 135, "criteria": "인하미래인재·교과우수자 전형별 최저·반영과목 확인", "trend3y": "최근 3개년 인천·경기권 상위권 수요 유지, 공학·자연·보건 계열 주목"}, {"id": "ajou", "univ_name": "아주대학교", "region": "경기·인천", "city": "경기 수원", "base9": 2.58, "tags": "all,med,nur,eng,biz", "pol_name": "", "w_kor": 20, "w_math": 35, "w_eng": 20, "w_tam": 25, "tam_rule": "sci_prefer", "cut9_gyogwa": 2.48, "cut9_jonghap": 2.83, "min_suneung": "교과 2합5~6 / 학종 미적용", "rate_3yr": 11.2, "add_pass_pct": 135, "criteria": "ACE전형(학종)·교과전형별 반영비율 및 최저 미적용 여부 확인", "trend3y": "최근 3개년 공학·의약·SW 계열 경쟁력 유지, 서류/교과 전형별 전략 분리"}, {"id": "gachon", "univ_name": "가천대학교", "region": "경기·인천", "city": "경기 성남", "base9": 2.92, "tags": "all,pol,med,nur,eng,biz,art", "pol_name": "경찰안보학과", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 2.82, "cut9_jonghap": 3.2, "min_suneung": "교과 2합6~미적용 / 학종 미적용", "rate_3yr": 12.6, "add_pass_pct": 150, "criteria": "가천바람개비(학종)·지역균형(교과) 등 전형별 반영과목 및 최저 확인", "trend3y": "최근 3개년 대규모 모집·전형 다양화로 충원합격 폭이 큰 편"}, {"id": "dankook", "univ_name": "단국대학교", "region": "경기·인천", "city": "경기 용인·천안", "base9": 2.72, "tags": "all,med,nur,edu,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 30, "w_eng": 20, "w_tam": 25, "tam_rule": "best", "cut9_gyogwa": 2.62, "cut9_jonghap": 2.97, "min_suneung": "교과 2합6~7 / 학종 미적용", "rate_3yr": 10.4, "add_pass_pct": 130, "criteria": "DKU인재·교과우수자 등 죽전·천안 캠퍼스별 전형 구조 확인", "trend3y": "최근 3개년 캠퍼스·모집단위별 합격선 차이 뚜렷, 전형별 요강 대조 필수"}, {"id": "kau", "univ_name": "한국항공대학교", "region": "경기·인천", "city": "경기 고양", "base9": 2.78, "tags": "eng,biz", "pol_name": "", "w_kor": 20, "w_math": 35, "w_eng": 20, "w_tam": 25, "tam_rule": "sci_prefer", "cut9_gyogwa": 2.68, "cut9_jonghap": 3.03, "min_suneung": "교과 2합5~6 / 학종 미적용", "rate_3yr": 11.2, "add_pass_pct": 135, "criteria": "항공·우주·물류·SW 특화 계열 교과/학종 반영 기준 확인", "trend3y": "최근 3개년 항공·모빌리티 특화 선호도 유지"}, {"id": "kyonggi", "univ_name": "경기대학교", "region": "경기·인천", "city": "경기 수원", "base9": 3.05, "tags": "all,pol,eng,biz,art", "pol_name": "경찰행정학과", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 2.95, "cut9_jonghap": 3.33, "min_suneung": "교과 2합6~미적용 / 학종 미적용", "rate_3yr": 12.6, "add_pass_pct": 150, "criteria": "KGU학생부종합·교과성적우수자 전형별 반영과목·면접 확인", "trend3y": "최근 3개년 경찰행정·관광·인문사회 계열 지원 꾸준"}, {"id": "inu", "univ_name": "인천대학교", "region": "경기·인천", "city": "인천 연수", "base9": 2.88, "tags": "all,edu,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 30, "w_eng": 20, "w_tam": 25, "tam_rule": "best", "cut9_gyogwa": 2.78, "cut9_jonghap": 3.13, "min_suneung": "교과 2합6~7 / 학종 미적용", "rate_3yr": 10.4, "add_pass_pct": 130, "criteria": "국립대(인천) 교과·종합 전형별 반영과목 및 전형방법 확인", "trend3y": "최근 3개년 국립대 등록금 장점과 모집단위별 경쟁률·충원율 확인 필요"}, {"id": "tukorea", "univ_name": "한국공학대학교", "region": "경기·인천", "city": "경기 시흥", "base9": 3.25, "tags": "eng,biz", "pol_name": "", "w_kor": 20, "w_math": 35, "w_eng": 20, "w_tam": 25, "tam_rule": "sci_prefer", "cut9_gyogwa": 3.15, "cut9_jonghap": 3.5, "min_suneung": "교과 2합5~6 / 학종 미적용", "rate_3yr": 11.2, "add_pass_pct": 135, "criteria": "공학·IT 계열 중심 교과/종합 전형 반영 기준 확인", "trend3y": "최근 3개년 수도권 공학계열 지원자 흐름 유지"}, {"id": "hanyang-erica", "univ_name": "한양대학교(ERICA)", "region": "경기·인천", "city": "경기 안산", "base9": 2.52, "tags": "all,med,eng,biz,art", "pol_name": "", "w_kor": 20, "w_math": 35, "w_eng": 20, "w_tam": 25, "tam_rule": "sci_prefer", "cut9_gyogwa": 2.42, "cut9_jonghap": 2.77, "min_suneung": "교과 2합5~6 / 학종 미적용", "rate_3yr": 11.2, "add_pass_pct": 135, "criteria": "학종·교과 전형별 공학/약학/상경 반영 기준 및 최저 확인", "trend3y": "최근 3개년 수도권 공학·약학 계열 선호도 높고 전형별 충원율 참고 필요"}, {"id": "ginue", "univ_name": "경인교육대학교", "region": "경기·인천", "city": "인천 계양·안양", "base9": 2.45, "tags": "edu", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "balanced", "cut9_gyogwa": 2.3, "cut9_jonghap": 2.65, "min_suneung": "일부 4합11~12 / 학종 미적용", "rate_3yr": 5.8, "add_pass_pct": 70, "criteria": "교직적성·학업역량 중심 학종/면접 반영 구조 확인", "trend3y": "최근 3개년 교대 지원 추세·면접 반영 비율 변동 점검 필요"}, {"id": "yongin", "univ_name": "용인대학교", "region": "경기·인천", "city": "경기 용인", "base9": 3.35, "tags": "pol,nur,biz,art", "pol_name": "경찰행정학과", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 3.25, "cut9_jonghap": 3.63, "min_suneung": "교과 2합6~미적용 / 학종 미적용", "rate_3yr": 12.6, "add_pass_pct": 150, "criteria": "교과/종합 전형별 반영교과 및 경찰·무도·보건 계열 특성 확인", "trend3y": "최근 3개년 경찰·체육·보건 계열 지원 흐름 유지"}, {"id": "jbnu", "univ_name": "전북대학교", "region": "전북·광주·전남", "city": "전북 전주", "base9": 2.68, "tags": "all,med,nur,edu,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 30, "w_eng": 20, "w_tam": 25, "tam_rule": "best", "cut9_gyogwa": 2.56, "cut9_jonghap": 2.96, "min_suneung": "2합5~6 (지역인재 완화)", "rate_3yr": 7.9, "add_pass_pct": 110, "criteria": "거점국립대 교과·종합·지역인재 전형별 수능최저 및 반영과목 확인", "trend3y": "최근 3개년 지역인재·최저 충족 여부가 합격선에 미치는 영향 큼"}, {"id": "jj", "univ_name": "전주대학교", "region": "전북·광주·전남", "city": "전북 전주", "base9": 3.85, "tags": "all,pol,nur,edu,eng,biz,art", "pol_name": "경찰학과", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 3.75, "cut9_jonghap": 4.2, "min_suneung": "대부분 최저 미적용(의약·간호 제외)", "rate_3yr": 6.8, "add_pass_pct": 125, "criteria": "전주 소재 · 교과/종합 전형별 반영교과 및 경찰 고시반/실무 연계 확인", "trend3y": "최근 3개년 전주권 경찰·보건·관광 계열 지원 수요 지속, 전형별 충원율 확인"}, {"id": "woosuk", "univ_name": "우석대학교", "region": "전북·광주·전남", "city": "전북 완주·전주", "base9": 4.45, "tags": "all,pol,med,nur,edu,eng,biz,art", "pol_name": "경찰행정학과", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.35, "cut9_jonghap": 4.8, "min_suneung": "대부분 최저 미적용(의약·간호 제외)", "rate_3yr": 6.8, "add_pass_pct": 125, "criteria": "전주·완주권 · 교과/종합 전형별 반영과목 및 진로 적합성·성실성 확인", "trend3y": "최근 3개년 전형별 합격선 폭이 넓으므로 모집단위별 입결 확인 필수"}, {"id": "wku", "univ_name": "원광대학교", "region": "전북·광주·전남", "city": "전북 익산", "base9": 3.8, "tags": "all,pol,med,nur,edu,eng,biz,art", "pol_name": "경찰행정학과", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 3.7, "cut9_jonghap": 4.15, "min_suneung": "대부분 최저 미적용(의약·간호 제외)", "rate_3yr": 6.8, "add_pass_pct": 125, "criteria": "전북 익산 소재 · 의치한약·경찰·보건·인문사회 전형별 기준 상이", "trend3y": "최근 3개년 의약·보건 계열과 일반 학과 간 성적대 격차 뚜렷"}, {"id": "jnue", "univ_name": "전주교육대학교", "region": "전북·광주·전남", "city": "전북 전주", "base9": 2.85, "tags": "edu", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "balanced", "cut9_gyogwa": 2.7, "cut9_jonghap": 3.05, "min_suneung": "일부 4합11~12 / 학종 미적용", "rate_3yr": 5.8, "add_pass_pct": 70, "criteria": "전주 소재 교대 · 학종/면접 및 교직적성 평가 기준 확인", "trend3y": "최근 3개년 교대 수시 경쟁률·충원 흐름 변동 점검 필요"}, {"id": "jnu", "univ_name": "전남대학교", "region": "전북·광주·전남", "city": "광주 북구·여수", "base9": 2.62, "tags": "all,med,nur,edu,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 30, "w_eng": 20, "w_tam": 25, "tam_rule": "best", "cut9_gyogwa": 2.5, "cut9_jonghap": 2.9, "min_suneung": "2합5~6 (지역인재 완화)", "rate_3yr": 7.9, "add_pass_pct": 110, "criteria": "거점국립대 교과·종합·지역인재 전형별 수능최저 기준 확인", "trend3y": "최근 3개년 지역인재·최저 충족 여부에 따른 실질 합격선 차이 확인"}, {"id": "chosun", "univ_name": "조선대학교", "region": "전북·광주·전남", "city": "광주 동구", "base9": 3.65, "tags": "all,pol,med,nur,edu,eng,biz,art", "pol_name": "경찰행정학과", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 3.55, "cut9_jonghap": 4.0, "min_suneung": "대부분 최저 미적용(의약·간호 제외)", "rate_3yr": 6.8, "add_pass_pct": 125, "criteria": "광주 소재 · 의치과·경찰·간호·일반학과별 전형 기준 상이", "trend3y": "최근 3개년 광주·전남권 주요 학과별 충원합격 폭 확인 필요"}, {"id": "cnu", "univ_name": "충남대학교", "region": "대전·충청", "city": "대전 유성", "base9": 2.65, "tags": "all,med,nur,edu,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 30, "w_eng": 20, "w_tam": 25, "tam_rule": "best", "cut9_gyogwa": 2.53, "cut9_jonghap": 2.93, "min_suneung": "2합5~6 (지역인재 완화)", "rate_3yr": 7.9, "add_pass_pct": 110, "criteria": "거점국립대 교과·종합·지역인재 전형별 최저·반영과목 확인", "trend3y": "최근 3개년 대전·충청권 거점국립대 선호도 유지, 모집단위별 편차 확인"}, {"id": "cbnu", "univ_name": "충북대학교", "region": "대전·충청", "city": "충북 청주", "base9": 2.78, "tags": "all,med,nur,edu,eng,biz", "pol_name": "", "w_kor": 25, "w_math": 30, "w_eng": 20, "w_tam": 25, "tam_rule": "best", "cut9_gyogwa": 2.66, "cut9_jonghap": 3.06, "min_suneung": "2합7~8 / 학종 미적용", "rate_3yr": 7.9, "add_pass_pct": 110, "criteria": "거점국립대 교과·종합·지역인재 전형별 반영 기준 확인", "trend3y": "최근 3개년 충북권 주요 학과 입결·최저 충족률 추이 확인"}, {"id": "sch", "univ_name": "순천향대학교", "region": "대전·충청", "city": "충남 아산", "base9": 3.15, "tags": "all,pol,med,nur,eng,biz", "pol_name": "경찰행정학과", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 3.05, "cut9_jonghap": 3.5, "min_suneung": "대부분 최저 미적용(의약·간호 제외)", "rate_3yr": 6.8, "add_pass_pct": 125, "criteria": "충남 아산 소재 · 의예·경찰행정·보건·SW 전형별 기준 확인", "trend3y": "최근 3개년 경찰행정·보건계열 지원 관심 지속"}, {"id": "kku-glocal", "univ_name": "건국대학교(글로컬)", "region": "대전·충청", "city": "충북 충주", "base9": 3.55, "tags": "all,pol,med,nur,eng,biz,art", "pol_name": "경찰학과", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 3.45, "cut9_jonghap": 3.9, "min_suneung": "대부분 최저 미적용(의약·간호 제외)", "rate_3yr": 6.8, "add_pass_pct": 125, "criteria": "충북 충주 소재 · Cogito자기추천(학종)·교과전형 기준 확인", "trend3y": "최근 3개년 경찰·보건·디자인 계열 지원 추이 확인"}, {"id": "hnu", "univ_name": "한남대학교", "region": "대전·충청", "city": "대전 대덕", "base9": 3.85, "tags": "all,pol,nur,edu,eng,biz,art", "pol_name": "경찰학과", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 3.75, "cut9_jonghap": 4.2, "min_suneung": "대부분 최저 미적용(의약·간호 제외)", "rate_3yr": 6.8, "add_pass_pct": 125, "criteria": "대전 소재 · 교과/종합 전형별 반영과목 확인", "trend3y": "최근 3개년 대전권 주요 학과 성적대 흐름 유지"}, {"id": "sunmoon", "univ_name": "선문대학교", "region": "대전·충청", "city": "충남 아산", "base9": 4.2, "tags": "all,pol,nur,eng,biz", "pol_name": "경찰행정법학과", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.1, "cut9_jonghap": 4.55, "min_suneung": "대부분 최저 미적용(의약·간호 제외)", "rate_3yr": 6.8, "add_pass_pct": 125, "criteria": "충남 아산 소재 · 교과/종합 전형별 반영 기준 확인", "trend3y": "최근 3개년 전형별 입결·충원율 대조 필요"}, {"id": "joongbu", "univ_name": "중부대학교", "region": "대전·충청", "city": "충남 금산·고양", "base9": 4.45, "tags": "all,pol,nur,edu,eng,biz", "pol_name": "경찰행정학전공", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.35, "cut9_jonghap": 4.8, "min_suneung": "대부분 최저 미적용(의약·간호 제외)", "rate_3yr": 6.8, "add_pass_pct": 125, "criteria": "충남 금산·경기 고양 · 교과/종합 전형별 기준 확인", "trend3y": "최근 3개년 전형별 합격선 흐름 확인 필요"}, {"id": "pusan", "univ_name": "부산대학교", "region": "대구·부산·영남", "city": "부산 금정", "base9": 2.38, "tags": "all,med,nur,edu,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 30, "w_eng": 20, "w_tam": 25, "tam_rule": "best", "cut9_gyogwa": 2.26, "cut9_jonghap": 2.66, "min_suneung": "2합5~6 (지역인재 완화)", "rate_3yr": 7.9, "add_pass_pct": 110, "criteria": "거점국립대 교과·종합·지역인재 전형별 수능최저 및 반영과목 확인", "trend3y": "최근 3개년 부울경 거점국립대 상위권 안정세, 지역인재·최저 기준 중요"}, {"id": "knu", "univ_name": "경북대학교", "region": "대구·부산·영남", "city": "대구 북구", "base9": 2.42, "tags": "all,med,nur,edu,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 30, "w_eng": 20, "w_tam": 25, "tam_rule": "best", "cut9_gyogwa": 2.3, "cut9_jonghap": 2.7, "min_suneung": "2합5~6 (지역인재 완화)", "rate_3yr": 7.9, "add_pass_pct": 110, "criteria": "거점국립대 교과·종합·지역인재 전형별 수능최저 및 반영과목 확인", "trend3y": "최근 3개년 대구·경북 거점국립대 상위권 유지, 모집단위별 편차 점검"}, {"id": "yu", "univ_name": "영남대학교", "region": "대구·부산·영남", "city": "경북 경산", "base9": 3.18, "tags": "all,pol,med,nur,edu,eng,biz,art", "pol_name": "경찰행정학과", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 3.08, "cut9_jonghap": 3.53, "min_suneung": "대부분 최저 미적용(의약·간호 제외)", "rate_3yr": 6.8, "add_pass_pct": 125, "criteria": "경북 경산 소재 · 교과/종합 전형별 반영 기준 및 최저 확인", "trend3y": "최근 3개년 영남권 주요 학과별 내신·최저 흐름 확인"}, {"id": "kmu", "univ_name": "계명대학교", "region": "대구·부산·영남", "city": "대구 달서", "base9": 3.35, "tags": "all,pol,med,nur,edu,eng,biz,art", "pol_name": "경찰행정학과", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 3.25, "cut9_jonghap": 3.7, "min_suneung": "대부분 최저 미적용(의약·간호 제외)", "rate_3yr": 6.8, "add_pass_pct": 125, "criteria": "대구 소재 · 교과/종합 전형별 반영과목 및 면접/최저 확인", "trend3y": "최근 3개년 대구권 주요 학과 지원 추이 유지"}, {"id": "deu", "univ_name": "동의대학교", "region": "대구·부산·영남", "city": "부산 부산진", "base9": 3.85, "tags": "all,pol,med,nur,eng,biz,art", "pol_name": "경찰행정학과", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 3.75, "cut9_jonghap": 4.2, "min_suneung": "대부분 최저 미적용(의약·간호 제외)", "rate_3yr": 6.8, "add_pass_pct": 125, "criteria": "부산 소재 · 교과/종합 전형별 반영 기준 확인", "trend3y": "최근 3개년 부산권 주요 학과 충원합격 흐름 확인"}, {"id": "kangwon", "univ_name": "강원대학교", "region": "강원·제주", "city": "강원 춘천·삼척", "base9": 3.05, "tags": "all,med,nur,edu,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 30, "w_eng": 20, "w_tam": 25, "tam_rule": "best", "cut9_gyogwa": 2.93, "cut9_jonghap": 3.33, "min_suneung": "2합7~8 / 학종 미적용", "rate_3yr": 7.9, "add_pass_pct": 110, "criteria": "거점국립대 교과·종합·지역인재 전형별 반영 기준 확인", "trend3y": "최근 3개년 강원권 거점국립대 모집단위별 입결 확인"}, {"id": "jejunu", "univ_name": "제주대학교", "region": "강원·제주", "city": "제주 제주시", "base9": 3.25, "tags": "all,med,nur,edu,eng,biz", "pol_name": "", "w_kor": 25, "w_math": 30, "w_eng": 20, "w_tam": 25, "tam_rule": "best", "cut9_gyogwa": 3.13, "cut9_jonghap": 3.53, "min_suneung": "2합7~8 / 학종 미적용", "rate_3yr": 7.9, "add_pass_pct": 110, "criteria": "제주 소재 거점국립대 교과·종합·지역인재 전형 기준 확인", "trend3y": "최근 3개년 지역인재·전형별 합격선 흐름 확인"}, {"id": "sungshin", "univ_name": "성신여자대학교", "region": "서울", "city": "서울 성북", "base9": 2.68, "tags": "all,nur,edu,eng,biz,art", "pol_name": "", "w_kor": 30, "w_math": 20, "w_eng": 25, "w_tam": 25, "tam_rule": "best", "cut9_gyogwa": 2.55, "cut9_jonghap": 2.9, "min_suneung": "교과 2합7 / 학종 미적용", "rate_3yr": 12.1, "add_pass_pct": 130, "criteria": "학교생활우수자(학종)·지역균형(교과) 전형별 반영교과 및 최저 확인", "trend3y": "최근 3개년 간호·심리·사범·뷰티 계열 강세, 교과 충원율 꾸준"}, {"id": "sangmyung", "univ_name": "상명대학교", "region": "서울", "city": "서울 종로", "base9": 2.85, "tags": "all,edu,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "best", "cut9_gyogwa": 2.72, "cut9_jonghap": 3.1, "min_suneung": "교과 2합7 / 학종 미적용", "rate_3yr": 11.4, "add_pass_pct": 135, "criteria": "상명인재(학종)·고교추천(교과) 전형별 반영과목 및 면접 여부 확인", "trend3y": "최근 3개년 서울캠퍼스 인문·SW·사범 계열 지원 안정세"}, {"id": "swu", "univ_name": "서울여자대학교", "region": "서울", "city": "서울 노원", "base9": 2.88, "tags": "all,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "best", "cut9_gyogwa": 2.75, "cut9_jonghap": 3.12, "min_suneung": "교과 2합7 / 학종 미적용", "rate_3yr": 10.9, "add_pass_pct": 130, "criteria": "바롬인재(학종)·교과우수자 전형별 면접 및 최저 기준 확인", "trend3y": "최근 3개년 정보보호·심리·미디어 계열 중심 안정적 입결 유지"}, {"id": "duksung", "univ_name": "덕성여자대학교", "region": "서울", "city": "서울 도봉", "base9": 2.98, "tags": "all,med,edu,eng,biz,art", "pol_name": "", "w_kor": 30, "w_math": 20, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 2.85, "cut9_jonghap": 3.22, "min_suneung": "교과 2합7 / 학종 미적용", "rate_3yr": 10.6, "add_pass_pct": 135, "criteria": "덕성인재(학종)·학생부100% 교과전형 상위 3개 영역 반영 확인", "trend3y": "최근 3개년 자유전공·약학·유아교육 계열 선호도 유지"}, {"id": "dongduk", "univ_name": "동덕여자대학교", "region": "서울", "city": "서울 성북", "base9": 2.95, "tags": "all,med,eng,biz,art", "pol_name": "", "w_kor": 30, "w_math": 20, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 2.82, "cut9_jonghap": 3.2, "min_suneung": "교과 2합7 / 학종 미적용", "rate_3yr": 11.2, "add_pass_pct": 135, "criteria": "동덕창의리더(학종)·학생부교과우수자 전형별 최저 기준 확인", "trend3y": "최근 3개년 약학·경영·방송연예·디자인 계열 경쟁률 꾸준"}, {"id": "hansung", "univ_name": "한성대학교", "region": "서울", "city": "서울 성북", "base9": 3.28, "tags": "all,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 3.15, "cut9_jonghap": 3.52, "min_suneung": "교과 2합7 / 학종 미적용", "rate_3yr": 10.5, "add_pass_pct": 145, "criteria": "한성인재(학종)·지역균형(교과) 트랙제 및 우수교과 반영 확인", "trend3y": "최근 3개년 서울권 중위권 수험생 안정·적정 지원 수요 꾸준"}, {"id": "skuniv", "univ_name": "서경대학교", "region": "서울", "city": "서울 성북", "base9": 3.45, "tags": "all,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 3.32, "cut9_jonghap": 3.72, "min_suneung": "교과·학종 대부분 최저 미적용", "rate_3yr": 11.8, "add_pass_pct": 145, "criteria": "교과우수자·실용예술·미용·SW 계열별 반영과목 확인", "trend3y": "최근 3개년 서울 소재 실용학문 강세로 충원 회전 빠름"}, {"id": "syu", "univ_name": "삼육대학교", "region": "서울", "city": "서울 노원", "base9": 3.25, "tags": "all,med,nur,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 3.12, "cut9_jonghap": 3.5, "min_suneung": "교과 2합6~7 / 학종 미적용", "rate_3yr": 12.0, "add_pass_pct": 140, "criteria": "세움인재(학종)·학교장추천(교과) 약학·간호·물리치료 강세 확인", "trend3y": "최근 3개년 약학·간호·보건계열 입결 매우 높고 일반학과 안정세"}, {"id": "myongji", "univ_name": "명지대학교", "region": "서울", "city": "서울 서대문·용인", "base9": 2.95, "tags": "all,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "best", "cut9_gyogwa": 2.82, "cut9_jonghap": 3.2, "min_suneung": "교과·학종 대부분 최저 미적용", "rate_3yr": 11.3, "add_pass_pct": 140, "criteria": "명지인재면접/서류(학종)·학교장추천(교과) 인문(서울)·자연(용인) 구분", "trend3y": "최근 3개년 서울 인문캠·용인 자연캠 계열별 합격선 차이 뚜렷"}, {"id": "chongshin", "univ_name": "총신대학교", "region": "서울", "city": "서울 동작", "base9": 3.55, "tags": "all,edu,biz", "pol_name": "", "w_kor": 30, "w_math": 20, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 3.42, "cut9_jonghap": 3.8, "min_suneung": "교과·학종 최저 미적용", "rate_3yr": 7.6, "add_pass_pct": 115, "criteria": "일반교과·학종 전형별 사회복지·사범·신학 계열 면접 기준 확인", "trend3y": "최근 3개년 서울권 사회복지·교육계열 중심 안정적 흐름"}, {"id": "karts", "univ_name": "한국예술종합학교", "region": "서울", "city": "서울 성북", "base9": 2.4, "tags": "art", "pol_name": "", "w_kor": 40, "w_math": 10, "w_eng": 30, "w_tam": 20, "tam_rule": "top3", "cut9_gyogwa": 2.3, "cut9_jonghap": 2.6, "min_suneung": "수능 미적용(실기·전공평가 중심)", "rate_3yr": 18.5, "add_pass_pct": 25, "criteria": "특별법 국립 예술학교 · 수시 6회 제한 미적용, 전공 실기·면접 중심", "trend3y": "최근 3개년 국내 최상위 예술 인재 경쟁 지속"}, {"id": "smy-edu", "univ_name": "성공회대학교", "region": "서울", "city": "서울 구로", "base9": 3.75, "tags": "all,eng,biz", "pol_name": "", "w_kor": 30, "w_math": 20, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 3.62, "cut9_jonghap": 4.0, "min_suneung": "교과·학종 최저 미적용", "rate_3yr": 8.4, "add_pass_pct": 125, "criteria": "열린전형·교과성적전형 학부 통합선발(인문·사회·IT) 기준 확인", "trend3y": "최근 3개년 서울권 학부 통합선발로 3~4등급대 실속 지원 꾸준"}, {"id": "catholic", "univ_name": "가톨릭대학교", "region": "경기·인천", "city": "경기 부천·서울", "base9": 2.82, "tags": "all,med,nur,edu,eng,biz", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "best", "cut9_gyogwa": 2.7, "cut9_jonghap": 3.05, "min_suneung": "교과 2합7 / 학종 미적용", "rate_3yr": 12.2, "add_pass_pct": 135, "criteria": "잠재능력우수자(학종)·지역균형(교과) 의예·약학·간호·심리 강세", "trend3y": "최근 3개년 서울 인접 입지와 보건·심리·바이오 계열 선호 지속"}, {"id": "khu-global", "univ_name": "경희대학교(국제)", "region": "경기·인천", "city": "경기 용인", "base9": 2.22, "tags": "all,eng,biz,art", "pol_name": "", "w_kor": 20, "w_math": 35, "w_eng": 15, "w_tam": 30, "tam_rule": "sci_prefer", "cut9_gyogwa": 2.1, "cut9_jonghap": 2.42, "min_suneung": "교과 2합5 / 학종 미적용", "rate_3yr": 13.0, "add_pass_pct": 125, "criteria": "네오르네상스(학종)·지역균형(교과) 공과·전자정보·소프트웨어·체대 중심", "trend3y": "최근 3개년 수도권 이공계 최상위권 선호 및 높은 충원율 유지"}, {"id": "hufs-global", "univ_name": "한국외국어대학교(글로벌)", "region": "경기·인천", "city": "경기 용인", "base9": 2.75, "tags": "all,eng,biz", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "best", "cut9_gyogwa": 2.62, "cut9_jonghap": 2.98, "min_suneung": "교과 1개 3등급 / 학종 미적용", "rate_3yr": 10.8, "add_pass_pct": 130, "criteria": "학생부종합(면접/서류)·학교장추천(교과) 서울캠 이중전공 연계 강점", "trend3y": "최근 3개년 서울캠 이중전공 제도로 인문·바이오·공학 수요 꾸준"}, {"id": "suwon", "univ_name": "수원대학교", "region": "경기·인천", "city": "경기 화성", "base9": 3.85, "tags": "all,nur,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 3.72, "cut9_jonghap": 4.12, "min_suneung": "교과·학종 대부분 최저 미적용", "rate_3yr": 9.6, "add_pass_pct": 145, "criteria": "교과우수자·면접위주 교과전형 및 간호·데이터과학·디자인 계열 확인", "trend3y": "최근 3개년 수도권 3~4등급대 수험생의 안정 카드로 높은 활용도"}, {"id": "eulji", "univ_name": "을지대학교", "region": "경기·인천", "city": "경기 성남·의정부", "base9": 3.1, "tags": "all,med,nur,eng,biz", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 2.95, "cut9_jonghap": 3.35, "min_suneung": "의예 최저 높음 / 보건·간호 완화", "rate_3yr": 11.5, "add_pass_pct": 130, "criteria": "EU자기추천(학종)·교과성적우수자 의정부·성남 캠퍼스 보건의료 특화", "trend3y": "최근 3개년 간호·물리치료·임상병리·방사선 등 보건계열 높은 선호"}, {"id": "cha", "univ_name": "차의과학대학교", "region": "경기·인천", "city": "경기 포천", "base9": 3.05, "tags": "med,nur,eng,biz", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "sci_prefer", "cut9_gyogwa": 2.92, "cut9_jonghap": 3.3, "min_suneung": "약학 최저 적용 / 일반 미적용", "rate_3yr": 10.8, "add_pass_pct": 125, "criteria": "CHA학생부종합·교과우수자 약학·간호·바이오·스포츠의학 특화", "trend3y": "최근 3개년 바이오·보건의료 특화 대학으로 2~3등급대 관심 높음"}, {"id": "kangnam", "univ_name": "강남대학교", "region": "경기·인천", "city": "경기 용인", "base9": 3.8, "tags": "all,edu,eng,biz", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 3.68, "cut9_jonghap": 4.08, "min_suneung": "교과·학종 최저 미적용", "rate_3yr": 9.4, "add_pass_pct": 140, "criteria": "서류면접(학종)·지역균형(교과) 사회복지·특수교육·부동산·SW 특화", "trend3y": "최근 3개년 용인·분당 접근성으로 3등급 후반~4등급 초반 안정권"}, {"id": "anyang", "univ_name": "안양대학교", "region": "경기·인천", "city": "경기 안양·인천", "base9": 4.1, "tags": "all,edu,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 3.98, "cut9_jonghap": 4.38, "min_suneung": "교과·학종 최저 미적용", "rate_3yr": 8.8, "add_pass_pct": 140, "criteria": "아리학생부교과·아리학생부종합 수도권 전철 통학권 특성 확인", "trend3y": "최근 3개년 수도권 4등급대 수험생의 교과·학종 지원 증가"}, {"id": "sungkyul", "univ_name": "성결대학교", "region": "경기·인천", "city": "경기 안양", "base9": 4.15, "tags": "all,edu,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.02, "cut9_jonghap": 4.42, "min_suneung": "교과·학종 최저 미적용", "rate_3yr": 9.1, "add_pass_pct": 145, "criteria": "SKU창의적인재(학종)·교과성적우수자 유아교육·뷰티·관광·IT 강세", "trend3y": "최근 3개년 4등급대 수도권 적정·안정 카드 역할 지속"}, {"id": "hanshin", "univ_name": "한신대학교", "region": "경기·인천", "city": "경기 오산", "base9": 4.05, "tags": "all,eng,biz", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 3.92, "cut9_jonghap": 4.32, "min_suneung": "교과·학종 최저 미적용", "rate_3yr": 8.5, "add_pass_pct": 135, "criteria": "참인재(학종)·학생부교과우수자 심리·사회복지·AI·소프트웨어 확인", "trend3y": "최근 3개년 경기 남부권 4등급대 수험생 중심 안정적 충원"}, {"id": "hyupsung", "univ_name": "협성대학교", "region": "경기·인천", "city": "경기 화성", "base9": 4.35, "tags": "all,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.22, "cut9_jonghap": 4.62, "min_suneung": "교과·학종 최저 미적용", "rate_3yr": 7.8, "add_pass_pct": 135, "criteria": "교과우수자·협성인재(학종) 디자인·보건관리·경영·도시공학 확인", "trend3y": "최근 3개년 4등급 초중반 수도권 안정 지원 흐름"}, {"id": "pyeongtaek", "univ_name": "평택대학교", "region": "경기·인천", "city": "경기 평택", "base9": 4.45, "tags": "all,nur,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.32, "cut9_jonghap": 4.72, "min_suneung": "교과·학종 최저 미적용", "rate_3yr": 7.5, "add_pass_pct": 130, "criteria": "교과우수자·PTU종합 간호·물류·국제무역·스마트반도체 확인", "trend3y": "최근 3개년 간호학과 강세 및 평택 반도체 클러스터 연계 관심"}, {"id": "daejin", "univ_name": "대진대학교", "region": "경기·인천", "city": "경기 포천", "base9": 4.3, "tags": "all,nur,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.18, "cut9_jonghap": 4.58, "min_suneung": "교과·학종 최저 미적용", "rate_3yr": 8.2, "add_pass_pct": 140, "criteria": "윈윈대진(학종)·학생부우수자 경기 북부권 간호·공학·인문사회 확인", "trend3y": "최근 3개년 경기 북부권 4등급대 수험생의 주력 교과·학종 카드"}, {"id": "kaist", "univ_name": "KAIST(한국과학기술원)", "region": "대전·충청", "city": "대전 유성", "base9": 1.15, "tags": "eng", "pol_name": "", "w_kor": 15, "w_math": 45, "w_eng": 15, "w_tam": 25, "tam_rule": "sci_prefer", "cut9_gyogwa": 1.1, "cut9_jonghap": 1.25, "min_suneung": "수능 미적용(수시 6회 제한 제외)", "rate_3yr": 9.5, "add_pass_pct": 20, "criteria": "과학기술원 특별법 · 수시 6회 외 별도 지원, 수학·과학 심화 탐구·면접 필수", "trend3y": "최근 3개년 과고·영재고 및 일반고 최상위 이공계 인재 지원 집중"}, {"id": "knue", "univ_name": "한국교원대학교", "region": "대전·충청", "city": "충북 청주", "base9": 1.92, "tags": "all,edu,eng", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "balanced", "cut9_gyogwa": 1.82, "cut9_jonghap": 2.1, "min_suneung": "학종(학생부종합우수자) 최저 미적용·면접", "rate_3yr": 7.2, "add_pass_pct": 65, "criteria": "국내 유일 유아·초등·중등 종합교원양성 국립대, 전 학과 교직 진로 평가", "trend3y": "최근 3개년 사범계열 최상위 선호 유지, 학종 서류·면접 변별력 높음"}, {"id": "korea-sejong", "univ_name": "고려대학교(세종)", "region": "대전·충청", "city": "세종 조치원", "base9": 2.95, "tags": "all,med,eng,biz", "pol_name": "", "w_kor": 25, "w_math": 30, "w_eng": 20, "w_tam": 25, "tam_rule": "best", "cut9_gyogwa": 2.82, "cut9_jonghap": 3.2, "min_suneung": "교과 1개 3등급 / 약학 3합5", "rate_3yr": 10.4, "add_pass_pct": 130, "criteria": "학생부교과·미래인재(학종) 약학·스마트도시·데이터·공공정책 특화", "trend3y": "최근 3개년 세종시 입지와 약학·첨단학과 신설로 관심 상승"}, {"id": "koreatech", "univ_name": "한국기술교육대학교", "region": "대전·충청", "city": "충남 천안", "base9": 2.98, "tags": "eng,biz", "pol_name": "", "w_kor": 20, "w_math": 35, "w_eng": 20, "w_tam": 25, "tam_rule": "sci_prefer", "cut9_gyogwa": 2.85, "cut9_jonghap": 3.22, "min_suneung": "교과·학종 대부분 최저 미적용", "rate_3yr": 9.8, "add_pass_pct": 125, "criteria": "고용노동부 설립 국책대학 · 공학·산업경영 압도적 취업률 및 저등록금", "trend3y": "최근 3개년 공학 취업률 전국 최상위권으로 2~3등급 자연계 인기"}, {"id": "kongju", "univ_name": "공주대학교", "region": "대전·충청", "city": "충남 공주·천안", "base9": 3.15, "tags": "all,nur,edu,eng,biz", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "best", "cut9_gyogwa": 3.02, "cut9_jonghap": 3.4, "min_suneung": "교과 2합7~8 / 학종 미적용", "rate_3yr": 7.4, "add_pass_pct": 115, "criteria": "충남 대표 국립대 · 사범대학·간호·천안 공과대학 캠퍼스별 특성 확인", "trend3y": "최근 3개년 사범대·간호·천안공대 중심 국립대 안정 지원 지속"}, {"id": "hanbat", "univ_name": "한밭대학교", "region": "대전·충청", "city": "대전 유성", "base9": 3.38, "tags": "eng,biz", "pol_name": "", "w_kor": 20, "w_math": 35, "w_eng": 20, "w_tam": 25, "tam_rule": "sci_prefer", "cut9_gyogwa": 3.25, "cut9_jonghap": 3.65, "min_suneung": "교과·학종 최저 미적용", "rate_3yr": 7.8, "add_pass_pct": 120, "criteria": "대전 소재 국립 실용중심대 · 공학·IT·경상 계열 산학협력 강점", "trend3y": "최근 3개년 대전·충청권 국립 공대 안정 카드로 수요 탄탄"}, {"id": "konyang", "univ_name": "건양대학교", "region": "대전·충청", "city": "대전·충남 논산", "base9": 3.45, "tags": "all,med,nur,pol,eng,biz", "pol_name": "경찰소방학과", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 3.32, "cut9_jonghap": 3.72, "min_suneung": "의예 최저 높음 / 보건·일반 미적용", "rate_3yr": 8.2, "add_pass_pct": 130, "criteria": "대전(의과·간호·보건의료) · 논산(국방·경찰·재활) 캠퍼스 구분 필수", "trend3y": "최근 3개년 의대·간호·물리치료·임상병리 보건계열 취업 성과 우수"}, {"id": "baekseok", "univ_name": "백석대학교", "region": "대전·충청", "city": "충남 천안", "base9": 3.95, "tags": "all,pol,nur,edu,eng,biz,art", "pol_name": "경찰학부", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 3.82, "cut9_jonghap": 4.22, "min_suneung": "교과·학종 최저 미적용", "rate_3yr": 8.5, "add_pass_pct": 135, "criteria": "천안 소재 · 경찰·간호·물리치료·사범·항공서비스 등 대규모 모집", "trend3y": "최근 3개년 수도권 전철 통학권 천안 사립대로 보건·경찰·사범 인기"}, {"id": "hoseo", "univ_name": "호서대학교", "region": "대전·충청", "city": "충남 아산·천안", "base9": 4.1, "tags": "all,pol,nur,eng,biz,art", "pol_name": "경찰행정학과", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 3.98, "cut9_jonghap": 4.38, "min_suneung": "교과·학종 최저 미적용", "rate_3yr": 8.1, "add_pass_pct": 135, "criteria": "호서인재(학종)·학생부교과 반도체·AI·간호·물리치료·경찰 확인", "trend3y": "최근 3개년 아산·천안권 3~4등급대 수험생의 실용계열 지원 활발"}, {"id": "woosong", "univ_name": "우송대학교", "region": "대전·충청", "city": "대전 동구", "base9": 4.05, "tags": "all,nur,eng,biz", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 3.92, "cut9_jonghap": 4.32, "min_suneung": "교과·학종 최저 미적용", "rate_3yr": 8.4, "add_pass_pct": 135, "criteria": "외식조리·철도물류·솔브릿지국제경영·간호/보건 특성화 강점", "trend3y": "최근 3개년 조리·철도·보건 특성화 학과 높은 경쟁률 유지"}, {"id": "paichai", "univ_name": "배재대학교", "region": "대전·충청", "city": "대전 서구", "base9": 4.55, "tags": "all,pol,nur,edu,eng,biz,art", "pol_name": "경찰법학과", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.42, "cut9_jonghap": 4.82, "min_suneung": "교과·학종 최저 미적용", "rate_3yr": 6.9, "add_pass_pct": 130, "criteria": "대전 소재 · 간호·유아교육·항공·SW·경찰법학 전형별 기준 확인", "trend3y": "최근 3개년 4등급 중후반 대전권 교과·학종 안정권 형성"}, {"id": "cheongju", "univ_name": "청주대학교", "region": "대전·충청", "city": "충북 청주", "base9": 4.2, "tags": "all,pol,nur,eng,biz,art", "pol_name": "경찰행정학과", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.08, "cut9_jonghap": 4.48, "min_suneung": "교과·학종 최저 미적용", "rate_3yr": 7.6, "add_pass_pct": 130, "criteria": "청주 소재 · 항공운항·간호·물리치료·방사선·경찰행정·영화영상 강세", "trend3y": "최근 3개년 보건·항공·디자인 특성화 학과 중심 꾸준한 지원"}, {"id": "cje", "univ_name": "청주교육대학교", "region": "대전·충청", "city": "충북 청주", "base9": 2.65, "tags": "edu", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "balanced", "cut9_gyogwa": 2.52, "cut9_jonghap": 2.88, "min_suneung": "학종 최저 미적용 / 일부 최저 확인", "rate_3yr": 5.6, "add_pass_pct": 70, "criteria": "충청권 대표 초등교원양성 교대 · 배움나눔인재(학종) 면접 평가 중시", "trend3y": "최근 3개년 교대 입결 변동폭 점검 및 면접 대비 필수"}, {"id": "postech", "univ_name": "POSTECH(포항공과대학교)", "region": "대구·부산·영남", "city": "경북 포항", "base9": 1.18, "tags": "eng", "pol_name": "", "w_kor": 15, "w_math": 45, "w_eng": 15, "w_tam": 25, "tam_rule": "sci_prefer", "cut9_gyogwa": 1.12, "cut9_jonghap": 1.28, "min_suneung": "수능 미적용(수시 6회 포함)", "rate_3yr": 8.8, "add_pass_pct": 25, "criteria": "수시 100% 학생부종합 선발 · 수학·과학 심화 역량 및 잠재력 면접 평가", "trend3y": "최근 3개년 국내 최상위 이공계 연구중심대 소수정예 선발 유지"}, {"id": "unist", "univ_name": "UNIST(울산과학기술원)", "region": "대구·부산·영남", "city": "울산 울주", "base9": 1.32, "tags": "eng,biz", "pol_name": "", "w_kor": 15, "w_math": 45, "w_eng": 15, "w_tam": 25, "tam_rule": "sci_prefer", "cut9_gyogwa": 1.25, "cut9_jonghap": 1.45, "min_suneung": "수능 미적용(수시 6회 제한 제외)", "rate_3yr": 11.2, "add_pass_pct": 30, "criteria": "과학기술원 특별법 · 수시 6회 외 추가 지원 가능, 이공·경영계열 통합", "trend3y": "최근 3개년 이공계 최상위권의 수시 6회 외 필수 추가 지원 카드"}, {"id": "dgist", "univ_name": "DGIST(대구경북과학기술원)", "region": "대구·부산·영남", "city": "대구 달성", "base9": 1.38, "tags": "eng", "pol_name": "", "w_kor": 15, "w_math": 45, "w_eng": 15, "w_tam": 25, "tam_rule": "sci_prefer", "cut9_gyogwa": 1.3, "cut9_jonghap": 1.52, "min_suneung": "수능 미적용(수시 6회 제한 제외)", "rate_3yr": 10.5, "add_pass_pct": 30, "criteria": "과학기술원 특별법 · 수시 6회 외 추가 지원 가능, 무학과 융복합 기초학부", "trend3y": "최근 3개년 이공계 상위권 수험생의 수시 추가 카드로 높은 선호"}, {"id": "gnu", "univ_name": "경상국립대학교", "region": "대구·부산·영남", "city": "경남 진주", "base9": 2.95, "tags": "all,med,nur,edu,eng,biz", "pol_name": "", "w_kor": 25, "w_math": 30, "w_eng": 20, "w_tam": 25, "tam_rule": "best", "cut9_gyogwa": 2.82, "cut9_jonghap": 3.22, "min_suneung": "교과 2합6~8(지역인재 완화)", "rate_3yr": 7.2, "add_pass_pct": 115, "criteria": "경남 대표 거점국립대 · 의예·수의예·약학·항공우주·사범 강점", "trend3y": "최근 3개년 진주 항공우주·바이오 특화 및 지역인재 선발 확대"}, {"id": "pknu", "univ_name": "부경대학교", "region": "대구·부산·영남", "city": "부산 남구", "base9": 2.98, "tags": "all,nur,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 30, "w_eng": 20, "w_tam": 25, "tam_rule": "best", "cut9_gyogwa": 2.85, "cut9_jonghap": 3.22, "min_suneung": "교과 2합6~7 / 학종 미적용", "rate_3yr": 8.6, "add_pass_pct": 120, "criteria": "부산 소재 국립대 · 수산해양·공학·IT·간호·경영 등 높은 가성비", "trend3y": "최근 3개년 부산권 국립대 선호로 2등급 후반~3등급 초반 적정권"}, {"id": "kmou", "univ_name": "한국해양대학교", "region": "대구·부산·영남", "city": "부산 영도", "base9": 3.18, "tags": "all,eng,biz", "pol_name": "", "w_kor": 20, "w_math": 35, "w_eng": 20, "w_tam": 25, "tam_rule": "sci_prefer", "cut9_gyogwa": 3.05, "cut9_jonghap": 3.42, "min_suneung": "교과 2합7~8 / 학종 미적용", "rate_3yr": 7.9, "add_pass_pct": 115, "criteria": "국내 대표 해양특성화 국립대 · 해사대학(승선·장학 혜택)·해양공학 강세", "trend3y": "최근 3개년 해사대학·해양공학 취업 경쟁력으로 안정적 지원 유지"}, {"id": "changwon", "univ_name": "창원대학교", "region": "대구·부산·영남", "city": "경남 창원", "base9": 3.45, "tags": "all,nur,edu,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "best", "cut9_gyogwa": 3.32, "cut9_jonghap": 3.72, "min_suneung": "교과 2합8~미적용 / 학종 미적용", "rate_3yr": 7.1, "add_pass_pct": 115, "criteria": "경남 창원 소재 국립대 · 기계·방산·스마트제조·간호·특수교육 강점", "trend3y": "최근 3개년 창원 국가산단 연계 공학·간호 계열 안정적 수요"}, {"id": "kumoh", "univ_name": "금오공과대학교", "region": "대구·부산·영남", "city": "경북 구미", "base9": 3.32, "tags": "eng,biz", "pol_name": "", "w_kor": 20, "w_math": 35, "w_eng": 20, "w_tam": 25, "tam_rule": "sci_prefer", "cut9_gyogwa": 3.2, "cut9_jonghap": 3.58, "min_suneung": "교과 2합8 / 학종 미적용", "rate_3yr": 7.4, "add_pass_pct": 120, "criteria": "경북 구미 소재 국립 공과특성화대 · 반도체·전자·기계·컴퓨터 높은 취업률", "trend3y": "최근 3개년 국립대 등록금과 구미산단 취업 연계로 3등급 자연계 인기"}, {"id": "donga", "univ_name": "동아대학교", "region": "대구·부산·영남", "city": "부산 사하·서구", "base9": 3.55, "tags": "all,med,nur,pol,eng,biz,art", "pol_name": "경찰학과", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 3.42, "cut9_jonghap": 3.82, "min_suneung": "의예·간호 최저 적용 / 일반 미적용", "rate_3yr": 8.3, "add_pass_pct": 130, "criteria": "부산 대표 사립대 · 의예·간호·경찰·경영·석당인재·공학 전 계열 개설", "trend3y": "최근 3개년 부산권 3등급 중후반 학생들의 핵심 수시 지원처"}, {"id": "ulsan", "univ_name": "울산대학교", "region": "대구·부산·영남", "city": "울산 남구", "base9": 3.48, "tags": "all,med,nur,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "best", "cut9_gyogwa": 3.35, "cut9_jonghap": 3.75, "min_suneung": "의예 최저 높음 / 일반 미적용", "rate_3yr": 7.8, "add_pass_pct": 125, "criteria": "울산 소재 · 의과대학(서울아산병원 연계)·조선해양·기계·간호 강점", "trend3y": "최근 3개년 의대·간호 및 울산 산학협력 공학계열 선호도 유지"}, {"id": "inje", "univ_name": "인제대학교", "region": "대구·부산·영남", "city": "경남 김해·부산", "base9": 3.75, "tags": "all,med,nur,pol,eng,biz", "pol_name": "경찰행정학과", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 3.62, "cut9_jonghap": 4.02, "min_suneung": "의예·약학·간호 최저 / 일반 미적용", "rate_3yr": 7.9, "add_pass_pct": 130, "criteria": "백병원 기반 의예·약학·간호·물리치료·임상병리 보건의료 특화 강점", "trend3y": "최근 3개년 보건의료 계열 높은 입결 및 일반학과 안정적 충원"}, {"id": "daegu", "univ_name": "대구대학교", "region": "대구·부산·영남", "city": "경북 경산", "base9": 4.35, "tags": "all,pol,nur,edu,eng,biz,art", "pol_name": "경찰학부", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.22, "cut9_jonghap": 4.62, "min_suneung": "교과·학종 대부분 최저 미적용", "rate_3yr": 7.0, "add_pass_pct": 130, "criteria": "특수교육·재활과학·물리치료·간호·경찰학부 전국 규모 특성화", "trend3y": "최근 3개년 특수교육·재활·물리치료 계열 전국 단위 지원 꾸준"}, {"id": "cu", "univ_name": "대구가톨릭대학교", "region": "대구·부산·영남", "city": "경북 경산", "base9": 4.25, "tags": "all,med,nur,pol,edu,eng,biz,art", "pol_name": "경찰행정학과", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.12, "cut9_jonghap": 4.52, "min_suneung": "의예·약학·간호 최저 / 일반 미적용", "rate_3yr": 7.2, "add_pass_pct": 130, "criteria": "의예·약학·간호·물리치료·방사선·경찰행정·사범 종합 사립대", "trend3y": "최근 3개년 의약·보건 계열과 일반 학과 간 합격선 이원화 뚜렷"}, {"id": "gist", "univ_name": "GIST(광주과학기술원)", "region": "전북·광주·전남", "city": "광주 북구", "base9": 1.35, "tags": "eng", "pol_name": "", "w_kor": 15, "w_math": 45, "w_eng": 15, "w_tam": 25, "tam_rule": "sci_prefer", "cut9_gyogwa": 1.28, "cut9_jonghap": 1.48, "min_suneung": "수능 미적용(수시 6회 제한 제외)", "rate_3yr": 11.8, "add_pass_pct": 30, "criteria": "과학기술원 특별법 · 수시 6회 외 추가 지원 가능, 소수정예 연구중심 커리큘럼", "trend3y": "최근 3개년 이공계 최상위권 수시 추가 카드로 높은 관심"}, {"id": "kunsan", "univ_name": "군산대학교", "region": "전북·광주·전남", "city": "전북 군산", "base9": 4.05, "tags": "all,nur,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "best", "cut9_gyogwa": 3.92, "cut9_jonghap": 4.32, "min_suneung": "간호 일부 최저 / 대부분 미적용", "rate_3yr": 6.5, "add_pass_pct": 115, "criteria": "전북 군산 소재 국립대 · 간호·새만금 에너지/이차전지·해양·공학 특화", "trend3y": "최근 3개년 국립대 등록금 장점과 간호·공학 계열 안정적 수요"}, {"id": "mokpo", "univ_name": "목포대학교", "region": "전북·광주·전남", "city": "전남 무안·목포", "base9": 4.15, "tags": "all,med,nur,edu,eng,biz", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "best", "cut9_gyogwa": 4.02, "cut9_jonghap": 4.42, "min_suneung": "약학 최저 적용 / 일반 미적용", "rate_3yr": 6.4, "add_pass_pct": 115, "criteria": "전남 서부권 국립대 · 약학과·간호·조선해양·사범계열 강점", "trend3y": "최근 3개년 약학·간호 높은 경쟁률 및 일반학과 4등급대 안정권"}, {"id": "scnu", "univ_name": "순천대학교", "region": "전북·광주·전남", "city": "전남 순천", "base9": 4.0, "tags": "all,med,nur,edu,eng,biz", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "best", "cut9_gyogwa": 3.88, "cut9_jonghap": 4.28, "min_suneung": "약학 최저 적용 / 일반 미적용", "rate_3yr": 6.6, "add_pass_pct": 115, "criteria": "전남 동부권 국립대 · 약학·간호·사범·그린스마트팜·우주항공 특화", "trend3y": "최근 3개년 글로컬대학 선정 이후 첨단·농생명·약학 관심 증가"}, {"id": "gnue", "univ_name": "광주교육대학교", "region": "전북·광주·전남", "city": "광주 북구", "base9": 2.75, "tags": "edu", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "balanced", "cut9_gyogwa": 2.62, "cut9_jonghap": 2.98, "min_suneung": "학종 최저 미적용 / 면접 반영", "rate_3yr": 5.5, "add_pass_pct": 70, "criteria": "호남권 대표 초등교원양성 교대 · 교직적성우수자(학종) 및 지역인재 확인", "trend3y": "최근 3개년 지역인재·면접 비중 점검 및 안정 지원 추세"}, {"id": "honam", "univ_name": "호남대학교", "region": "전북·광주·전남", "city": "광주 광산", "base9": 4.55, "tags": "all,pol,nur,eng,biz,art", "pol_name": "경찰행정학과", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.42, "cut9_jonghap": 4.82, "min_suneung": "교과·학종 최저 미적용", "rate_3yr": 6.7, "add_pass_pct": 125, "criteria": "광주 소재 AI특성화 사립대 · 간호·물리치료·응급구조·경찰·AI융합 확인", "trend3y": "최근 3개년 보건계열 강세 및 일반학과 4~5등급대 안정권"}, {"id": "gwangju", "univ_name": "광주대학교", "region": "전북·광주·전남", "city": "광주 남구", "base9": 4.65, "tags": "all,pol,nur,edu,eng,biz,art", "pol_name": "경찰행정학과", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.52, "cut9_jonghap": 4.92, "min_suneung": "교과·학종 최저 미적용", "rate_3yr": 6.5, "add_pass_pct": 125, "criteria": "광주 소재 · 간호·작업치료·언어치료·경찰행정·유아교육 확인", "trend3y": "최근 3개년 보건·복지·사범 실무 중심 4~5등급대 안정 지원"}, {"id": "yonsei-mirae", "univ_name": "연세대학교(미래)", "region": "강원·제주", "city": "강원 원주", "base9": 3.05, "tags": "all,med,nur,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "best", "cut9_gyogwa": 2.92, "cut9_jonghap": 3.3, "min_suneung": "의예·간호 최저 / 일부 전형 미적용", "rate_3yr": 10.6, "add_pass_pct": 130, "criteria": "원주 캠퍼스 · 의예·간호·물리치료·임상병리·방사선·데이터사이언스 강세", "trend3y": "최근 3개년 보건의료(물치·방사선·임상병리) 전국 최상위권 인기"}, {"id": "hallym", "univ_name": "한림대학교", "region": "강원·제주", "city": "강원 춘천", "base9": 3.35, "tags": "all,med,nur,eng,biz", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "best", "cut9_gyogwa": 3.22, "cut9_jonghap": 3.6, "min_suneung": "의예 최저 높음 / 일반 미적용", "rate_3yr": 9.4, "add_pass_pct": 130, "criteria": "춘천 소재 · 의예·간호·심리·미디어·데이터·소프트웨어 글로컬대학", "trend3y": "최근 3개년 ITX 춘천 접근성과 의대·간호·심리·SW 계열 선호 지속"}, {"id": "sangji", "univ_name": "상지대학교", "region": "강원·제주", "city": "강원 원주", "base9": 4.45, "tags": "all,med,nur,pol,eng,biz", "pol_name": "경찰법학과", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.32, "cut9_jonghap": 4.72, "min_suneung": "한의예 최저 높음 / 일반 미적용", "rate_3yr": 7.1, "add_pass_pct": 130, "criteria": "원주 소재 · 한의예과·간호·물리치료·임상병리·경찰법학 확인", "trend3y": "최근 3개년 한의예·보건계열 강세 및 일반학과 4~5등급대 안정권"}, {"id": "cnue", "univ_name": "춘천교육대학교", "region": "강원·제주", "city": "강원 춘천", "base9": 2.72, "tags": "edu", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "balanced", "cut9_gyogwa": 2.6, "cut9_jonghap": 2.95, "min_suneung": "학종 최저 미적용 / 면접 반영", "rate_3yr": 5.8, "add_pass_pct": 75, "criteria": "강원권 초등교원양성 교대 · 교직적성인재(학종) 수도권 학생 지원도 활발", "trend3y": "최근 3개년 수도권 전철 접근성으로 교대 지원 시 주요 비교 대상"}, {"id": "dongyang-2y", "univ_name": "동양미래대학교(2년제)", "region": "서울", "city": "서울 구로", "base9": 4.05, "tags": "2y,all,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 3.92, "cut9_jonghap": 4.3, "min_suneung": "수능 최저 미적용(수시 6회 제한 제외)", "rate_3yr": 11.4, "add_pass_pct": 145, "criteria": "서울 구로 2·3년제 · 공학·컴퓨터SW·로봇·경영·세무회계 최우수 학기 반영", "trend3y": "최근 3개년 서울권 대표 취업 명문 전문대, 인기 공학과 3등급대 형성"}, {"id": "myongji-2y", "univ_name": "명지전문대학(2년제)", "region": "서울", "city": "서울 서대문", "base9": 4.25, "tags": "2y,all,edu,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.12, "cut9_jonghap": 4.5, "min_suneung": "수능 최저 미적용(수시 6회 제한 제외)", "rate_3yr": 10.8, "add_pass_pct": 140, "criteria": "서울 서대문 2·3년제 · 유아교육·사회복지·세무회계·실용음악·SW 강세", "trend3y": "최근 3개년 서울 도심 입지로 유아교육·실용음악·항공서비스 경쟁률 높음"}, {"id": "hanyangw-2y", "univ_name": "한양여자대학교(2년제)", "region": "서울", "city": "서울 성동", "base9": 4.15, "tags": "2y,all,nur,edu,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.02, "cut9_jonghap": 4.4, "min_suneung": "수능 최저 미적용(수시 6회 제한 제외)", "rate_3yr": 12.2, "add_pass_pct": 145, "criteria": "서울 성동 2·3년제 · 치위생·유아교육·항공·호텔관광·디자인·SW 강세", "trend3y": "최근 3개년 서울권 여대 전문대 최상위 선호, 보건·유교 3등급대 형성"}, {"id": "seoil-2y", "univ_name": "서일대학교(2년제)", "region": "서울", "city": "서울 중랑", "base9": 4.55, "tags": "2y,all,nur,edu,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.42, "cut9_jonghap": 4.82, "min_suneung": "수능 최저 미적용(수시 6회 제한 제외)", "rate_3yr": 9.6, "add_pass_pct": 140, "criteria": "서울 중랑 2·3년제 · 간호·유아교육·컴퓨터·영화방송·경영 우수학기 반영", "trend3y": "최근 3개년 서울권 4~5등급대 수험생의 수시 6회 외 안전판 활용"}, {"id": "induk-2y", "univ_name": "인덕대학교(2년제)", "region": "서울", "city": "서울 노원", "base9": 4.6, "tags": "2y,all,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.48, "cut9_jonghap": 4.88, "min_suneung": "수능 최저 미적용(수시 6회 제한 제외)", "rate_3yr": 9.8, "add_pass_pct": 140, "criteria": "서울 노원 2·3년제 · 방송연예·웹툰·컴퓨터·건축·세무회계 실무 특화", "trend3y": "최근 3개년 서울 북부권 실무·콘텐츠·공학 계열 꾸준한 지원"}, {"id": "baewha-2y", "univ_name": "배화여자대학교(2년제)", "region": "서울", "city": "서울 종로", "base9": 4.5, "tags": "2y,all,edu,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.38, "cut9_jonghap": 4.78, "min_suneung": "수능 최저 미적용(수시 6회 제한 제외)", "rate_3yr": 9.5, "add_pass_pct": 135, "criteria": "서울 종로 2·3년제 · 유아교육·식품영양·호텔외식조리·패션·SW 특화", "trend3y": "최근 3개년 종로 도심 접근성과 조리·유아교육·비서행정 인기"}, {"id": "shu-2y", "univ_name": "삼육보건대학교(2년제)", "region": "서울", "city": "서울 동대문", "base9": 3.65, "tags": "2y,nur,edu", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 3.5, "cut9_jonghap": 3.9, "min_suneung": "수능 최저 미적용(수시 6회 제한 제외)", "rate_3yr": 13.5, "add_pass_pct": 135, "criteria": "서울 동대문 보건특화 · 간호(4년)·치위생·의료정보·아동보육 높은 취업률", "trend3y": "최근 3개년 서울권 간호·치위생 보건계열 2~3등급대 높은 입결 유지"}, {"id": "snjc-2y", "univ_name": "서울여자간호대학교(2년제)", "region": "서울", "city": "서울 서대문", "base9": 3.25, "tags": "2y,nur", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 3.1, "cut9_jonghap": 3.45, "min_suneung": "수능 최저 미적용(수시 6회 제한 제외)", "rate_3yr": 14.2, "add_pass_pct": 130, "criteria": "서울 서대문 간호 단일특화(4년제 학사) · 대형병원 취업률 최상위권", "trend3y": "최근 3개년 수시 6회 외 추가 지원 가능한 서울 간호 명문으로 경쟁 치열"}, {"id": "sewc-2y", "univ_name": "숭의여자대학교(2년제)", "region": "서울", "city": "서울 중구", "base9": 4.65, "tags": "2y,all,edu,biz,art", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.52, "cut9_jonghap": 4.92, "min_suneung": "수능 최저 미적용(수시 6회 제한 제외)", "rate_3yr": 9.2, "add_pass_pct": 135, "criteria": "서울 명동·남산 2·3년제 · 유아교육·문헌정보·호텔관광·공연예술 특화", "trend3y": "최근 3개년 서울 중심지 입지로 유아교육·문헌정보·비서행정 선호"}, {"id": "inhartc-2y", "univ_name": "인하공업전문대학(2년제)", "region": "경기·인천", "city": "인천 미추홀", "base9": 4.1, "tags": "2y,all,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 3.98, "cut9_jonghap": 4.35, "min_suneung": "수능 최저 미적용(수시 6회 제한 제외)", "rate_3yr": 12.5, "add_pass_pct": 145, "criteria": "국내 최상위 공학·항공 전문대 · 항공운항·항공기계·기계·화공 대기업 취업 강세", "trend3y": "최근 3개년 항공운항 면접·공학 취업률로 전국 단위 높은 지원율"}, {"id": "seoularts-2y", "univ_name": "서울예술대학교(2년제)", "region": "경기·인천", "city": "경기 안산", "base9": 3.95, "tags": "2y,art", "pol_name": "", "w_kor": 35, "w_math": 10, "w_eng": 30, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 3.85, "cut9_jonghap": 4.2, "min_suneung": "실기 비중 매우 높음(수시 6회 제외)", "rate_3yr": 24.5, "add_pass_pct": 35, "criteria": "국내 최고 실용예술 전문대 · 실용음악·연기·영화·문예창작·디지털아트", "trend3y": "최근 3개년 압도적 실기 경쟁률(20~50:1), 내신보다 실기 변별력 절대적"}, {"id": "dongseoul-2y", "univ_name": "동서울대학교(2년제)", "region": "경기·인천", "city": "경기 성남", "base9": 4.75, "tags": "2y,all,nur,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.62, "cut9_jonghap": 5.02, "min_suneung": "수능 최저 미적용(수시 6회 제한 제외)", "rate_3yr": 9.4, "add_pass_pct": 145, "criteria": "성남 복정역 인접 · 간호·물리치료·치위생·AI소프트웨어·자동차·항공", "trend3y": "최근 3개년 서울 송파·성남 접근성으로 보건·IT·항공 계열 인기"}, {"id": "yeonsung-2y", "univ_name": "연성대학교(2년제)", "region": "경기·인천", "city": "경기 안양", "base9": 4.65, "tags": "2y,all,nur,edu,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.52, "cut9_jonghap": 4.92, "min_suneung": "수능 최저 미적용(수시 6회 제한 제외)", "rate_3yr": 10.2, "add_pass_pct": 145, "criteria": "안양 소재 · 항공서비스·호텔조리·반려동물보건·웹툰·뷰티·치위생·응급구조", "trend3y": "최근 3개년 최신 실무 트렌드 학과(반려동물·웹툰·뷰티·항공) 강세"}, {"id": "shingu-2y", "univ_name": "신구대학교(2년제)", "region": "경기·인천", "city": "경기 성남", "base9": 4.55, "tags": "2y,all,nur,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.42, "cut9_jonghap": 4.82, "min_suneung": "수능 최저 미적용(수시 6회 제한 제외)", "rate_3yr": 10.5, "add_pass_pct": 140, "criteria": "성남 소재 보건명문 · 치기공·방사선·물리치료·임상병리·안경광학·원예 강세", "trend3y": "최근 3개년 국가면허 보건계열(치기공·방사선·물치) 3등급대 입결 유지"}, {"id": "daelim-2y", "univ_name": "대림대학교(2년제)", "region": "경기·인천", "city": "경기 안양", "base9": 4.7, "tags": "2y,all,nur,edu,eng,biz", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.58, "cut9_jonghap": 4.98, "min_suneung": "수능 최저 미적용(수시 6회 제한 제외)", "rate_3yr": 9.8, "add_pass_pct": 145, "criteria": "안양 소재 · 보건의료·반도체·자동차·컴퓨터·항공·유아교육 실무 중심", "trend3y": "최근 3개년 공학·보건·서비스 전반 높은 취업률로 안정적 지원"}, {"id": "bucheon-2y", "univ_name": "부천대학교(2년제)", "region": "경기·인천", "city": "경기 부천", "base9": 4.75, "tags": "2y,all,nur,edu,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.62, "cut9_jonghap": 5.02, "min_suneung": "수능 최저 미적용(수시 6회 제한 제외)", "rate_3yr": 9.6, "add_pass_pct": 145, "criteria": "부천역 도보권 · 간호·유아교육·호텔외식조리·영상·컴퓨터·건축 강세", "trend3y": "최근 3개년 뛰어난 전철 접근성과 간호·유교·조리 계열 높은 경쟁률"}, {"id": "ssc-2y", "univ_name": "수원과학대학교(2년제)", "region": "경기·인천", "city": "경기 화성", "base9": 4.85, "tags": "2y,all,nur,edu,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.72, "cut9_jonghap": 5.12, "min_suneung": "수능 최저 미적용(수시 6회 제한 제외)", "rate_3yr": 8.9, "add_pass_pct": 140, "criteria": "화성 소재 · 항공관광·간호·치위생·물리치료·글로벌한식조리 강세", "trend3y": "최근 3개년 항공관광·간호·보건계열 중심 수도권 안정 지원 꾸준"}, {"id": "kbu-2y", "univ_name": "경복대학교(2년제)", "region": "경기·인천", "city": "경기 남양주·포천", "base9": 4.7, "tags": "2y,all,nur,edu,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.58, "cut9_jonghap": 4.98, "min_suneung": "수능 최저 미적용(수시 6회 제한 제외)", "rate_3yr": 9.5, "add_pass_pct": 145, "criteria": "남양주 진접역(4호선) 개통 · 간호·치위생·물리치료·임상병리·작업치료 높은 취업률", "trend3y": "최근 3개년 지하철 4호선 개통 이후 경기 북부·서울 동북권 지원 급증"}, {"id": "yuhan-2y", "univ_name": "유한대학교(2년제)", "region": "경기·인천", "city": "경기 부천", "base9": 4.8, "tags": "2y,all,nur,eng,biz,art", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.68, "cut9_jonghap": 5.08, "min_suneung": "수능 최저 미적용(수시 6회 제한 제외)", "rate_3yr": 9.1, "add_pass_pct": 140, "criteria": "유한양행 설립 · 바이오제약·보건의료행정·식품영양·컴퓨터·기계 강세", "trend3y": "최근 3개년 서울 구로 인접 입지와 바이오·제약 산학연계 관심 상승"}, {"id": "ck-2y", "univ_name": "청강문화산업대학교(2년제)", "region": "경기·인천", "city": "경기 이천", "base9": 4.35, "tags": "2y,art,eng", "pol_name": "", "w_kor": 30, "w_math": 15, "w_eng": 25, "w_tam": 30, "tam_rule": "top3", "cut9_gyogwa": 4.22, "cut9_jonghap": 4.6, "min_suneung": "수능 최저 미적용(실기·포트폴리오 병행)", "rate_3yr": 15.8, "add_pass_pct": 95, "criteria": "국내 최고 만화·웹툰·애니메이션·게임·푸드·공연예술 특화 전문대", "trend3y": "최근 3개년 웹툰·게임·애니메이션 전국 최상위 지망생 집중"}, {"id": "kaywon-2y", "univ_name": "계원예술대학교(2년제)", "region": "경기·인천", "city": "경기 의왕", "base9": 4.45, "tags": "2y,art", "pol_name": "", "w_kor": 30, "w_math": 15, "w_eng": 25, "w_tam": 30, "tam_rule": "top3", "cut9_gyogwa": 4.32, "cut9_jonghap": 4.7, "min_suneung": "수능 최저 미적용(실기·면접 병행)", "rate_3yr": 12.4, "add_pass_pct": 110, "criteria": "의왕 소재 디자인·예술 특화 · 시각·공간·영상·애니메이션·게임미디어", "trend3y": "최근 3개년 디자인·영상 실무 포트폴리오 강점으로 예체능 수험생 인기"}, {"id": "dima-2y", "univ_name": "동아방송예술대학교(2년제)", "region": "경기·인천", "city": "경기 안성", "base9": 4.2, "tags": "2y,art", "pol_name": "", "w_kor": 30, "w_math": 15, "w_eng": 25, "w_tam": 30, "tam_rule": "top3", "cut9_gyogwa": 4.08, "cut9_jonghap": 4.45, "min_suneung": "실기 비중 높음(수시 6회 제한 제외)", "rate_3yr": 17.5, "add_pass_pct": 65, "criteria": "국내 대표 방송·영상·K-POP·실용음악·방송극작·음향제작 특화", "trend3y": "최근 3개년 방송제작·실용음악·K-POP 계열 전국 단위 높은 경쟁률"}, {"id": "ansan-2y", "univ_name": "안산대학교(2년제)", "region": "경기·인천", "city": "경기 안산", "base9": 4.65, "tags": "2y,all,nur,edu,eng,biz", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.52, "cut9_jonghap": 4.92, "min_suneung": "수능 최저 미적용(수시 6회 제한 제외)", "rate_3yr": 9.3, "add_pass_pct": 140, "criteria": "안산 소재 보건·간호 특화 · 간호·물리치료·방사선·임상병리·유아교육 강세", "trend3y": "최근 3개년 간호·물리치료·방사선 국가면허 학과 3등급대 입결 유지"}, {"id": "gtec-2y", "univ_name": "경기과학기술대학교(2년제)", "region": "경기·인천", "city": "경기 시흥", "base9": 4.85, "tags": "2y,all,eng,biz", "pol_name": "", "w_kor": 20, "w_math": 30, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.72, "cut9_jonghap": 5.12, "min_suneung": "수능 최저 미적용(수시 6회 제한 제외)", "rate_3yr": 8.4, "add_pass_pct": 135, "criteria": "산업통상자원부 설립 · 기계·전기·반도체·자동차·화공·컴퓨터 산학취업 특화", "trend3y": "최근 3개년 시화·반월 국가산단 연계 대기업·중견기업 취업 강점"}, {"id": "osan-2y", "univ_name": "오산대학교(2년제)", "region": "경기·인천", "city": "경기 오산", "base9": 5.05, "tags": "2y,all,pol,edu,eng,biz,art", "pol_name": "경찰행정학과", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.92, "cut9_jonghap": 5.32, "min_suneung": "수능 최저 미적용(수시 6회 제한 제외)", "rate_3yr": 8.1, "add_pass_pct": 140, "criteria": "오산대역(1호선) 도보권 · 경찰행정·항공·호텔조리·반도체·뷰티·유교 확인", "trend3y": "최근 3개년 경기 남부권 4~5등급대 수험생의 실용계열 안정 지원"}, {"id": "yeoju-2y", "univ_name": "여주대학교(2년제)", "region": "경기·인천", "city": "경기 여주", "base9": 5.15, "tags": "2y,all,nur,pol,eng,biz,art", "pol_name": "경찰경호과", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 5.02, "cut9_jonghap": 5.42, "min_suneung": "수능 최저 미적용(수시 6회 제한 제외)", "rate_3yr": 7.6, "add_pass_pct": 135, "criteria": "경기 여주 경강선 접근 · 간호·치위생·물리치료·작업치료·자동차·실용음악", "trend3y": "최근 3개년 경기 동남부권 간호·보건계열 중심 안정적 지원"}, {"id": "hit-2y", "univ_name": "대전보건대학교(2년제)", "region": "대전·충청", "city": "대전 동구", "base9": 4.45, "tags": "2y,nur,pol,edu,biz", "pol_name": "경찰경호과", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.32, "cut9_jonghap": 4.72, "min_suneung": "수능 최저 미적용(수시 6회 제한 제외)", "rate_3yr": 9.8, "add_pass_pct": 135, "criteria": "중부권 대표 보건명문 · 간호·물리치료·방사선·치위생·치기공·임상병리·응급구조", "trend3y": "최근 3개년 전국 단위 보건면허 학과 지원 및 높은 국가고시 합격률"}, {"id": "kvideo-2y", "univ_name": "한국영상대학교(2년제)", "region": "대전·충청", "city": "세종 장군", "base9": 4.95, "tags": "2y,art,pol,edu,biz", "pol_name": "경찰행정과", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.82, "cut9_jonghap": 5.22, "min_suneung": "수능 최저 미적용(수시 6회 제한 제외)", "rate_3yr": 8.6, "add_pass_pct": 135, "criteria": "세종시 소재 영상·콘텐츠 특화 · 방송영상제작·영상연출·웹툰·게임애니메이션", "trend3y": "최근 3개년 방송·웹툰 제작 실습 인프라로 전국 수험생 관심 꾸준"}, {"id": "baekseokc-2y", "univ_name": "백석문화대학교(2년제)", "region": "대전·충청", "city": "충남 천안", "base9": 4.9, "tags": "2y,all,nur,pol,edu,eng,biz,art", "pol_name": "경찰경호학부", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.78, "cut9_jonghap": 5.18, "min_suneung": "수능 최저 미적용(수시 6회 제한 제외)", "rate_3yr": 8.5, "add_pass_pct": 140, "criteria": "천안 소재 대규모 전문대 · 간호·치위생·안경광학·외식조리·유아교육·항공", "trend3y": "최근 3개년 천안권 보건·조리·유교 실무 학과 안정적 지원 유지"}, {"id": "yjc-2y", "univ_name": "영진전문대학교(2년제)", "region": "대구·부산·영남", "city": "대구 북구", "base9": 4.55, "tags": "2y,all,nur,edu,eng,biz", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.42, "cut9_jonghap": 4.82, "min_suneung": "수능 최저 미적용(수시 6회 제한 제외)", "rate_3yr": 9.4, "add_pass_pct": 135, "criteria": "주문식 교육 대기업·해외(일본) IT 취업 전국 최상위권 · 간호·반도체·컴퓨터", "trend3y": "최근 3개년 대기업·해외 취업 실적 전국 1위권으로 전국 단위 지원"}, {"id": "dhc-2y", "univ_name": "대구보건대학교(2년제)", "region": "대구·부산·영남", "city": "대구 북구", "base9": 4.4, "tags": "2y,nur", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.28, "cut9_jonghap": 4.68, "min_suneung": "수능 최저 미적용(수시 6회 제한 제외)", "rate_3yr": 10.2, "add_pass_pct": 135, "criteria": "영남권 대표 보건특성화 · 간호·물리치료·방사선·치위생·치기공·임상병리", "trend3y": "최근 3개년 보건의료 국가면허 전 학과 개설로 영남권 최상위 선호"}, {"id": "yc-2y", "univ_name": "연암공과대학교(2년제)", "region": "대구·부산·영남", "city": "경남 진주", "base9": 4.3, "tags": "2y,eng", "pol_name": "", "w_kor": 20, "w_math": 30, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.18, "cut9_jonghap": 4.55, "min_suneung": "수능 최저 미적용(수시 6회 제한 제외)", "rate_3yr": 9.6, "add_pass_pct": 130, "criteria": "LG연암학원 설립 · 스마트전기전자·스마트기계·스마트SW LG계열사 취업 강세", "trend3y": "최근 3개년 LG계열사 및 대기업 취업률 최상위로 공학 수험생 인기"}, {"id": "kit-2y", "univ_name": "경남정보대학교(2년제)", "region": "대구·부산·영남", "city": "부산 사상", "base9": 4.8, "tags": "2y,all,nur,pol,edu,eng,biz,art", "pol_name": "경찰경호행정과", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.68, "cut9_jonghap": 5.08, "min_suneung": "수능 최저 미적용(수시 6회 제한 제외)", "rate_3yr": 8.7, "add_pass_pct": 140, "criteria": "부산 대표 커뮤니티칼리지 · 간호·물리치료·치위생·반도체·호텔조리 강세", "trend3y": "최근 3개년 부산권 보건·공학 실무 취업 중심 꾸준한 지원"}, {"id": "ghu-2y", "univ_name": "광주보건대학교(2년제)", "region": "전북·광주·전남", "city": "광주 광산", "base9": 4.5, "tags": "2y,nur,edu", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.38, "cut9_jonghap": 4.78, "min_suneung": "수능 최저 미적용(수시 6회 제한 제외)", "rate_3yr": 9.6, "add_pass_pct": 135, "criteria": "호남권 대표 보건명문 · 간호·물리치료·방사선·치위생·임상병리·치기공", "trend3y": "최근 3개년 호남권 보건의료 면허 학과 최상위 선호도 유지"}, {"id": "jvision-2y", "univ_name": "전주비전대학교(2년제)", "region": "전북·광주·전남", "city": "전북 전주", "base9": 4.75, "tags": "2y,all,nur,edu,eng,biz", "pol_name": "", "w_kor": 25, "w_math": 25, "w_eng": 25, "w_tam": 25, "tam_rule": "top3", "cut9_gyogwa": 4.62, "cut9_jonghap": 5.02, "min_suneung": "수능 최저 미적용(수시 6회 제한 제외)", "rate_3yr": 8.3, "add_pass_pct": 135, "criteria": "전북 대표 취업 명문 전문대 · 간호·물리치료·치위생·전기·자동차·유아교육", "trend3y": "최근 3개년 전북권 보건·공학 취업률 최상위권으로 안정 지원 꾸준"}];
+    var NATIONAL_UNIVERSITIES = [];
 
-      // 전북·전주·광주·전남권
-      { univ: '전북대학교', region: '전북·광주·전남', city: '전북 전주', base9: 2.68, tags: ['all','med','nur','edu','eng','biz','art'], polName: '', criteria: '거점국립대 교과·종합·지역인재 전형별 수능최저 및 반영과목 확인', trend3y: '최근 3개년 지역인재·최저 충족 여부가 합격선에 미치는 영향 큼' },
-      { univ: '전주대학교', region: '전북·광주·전남', city: '전북 전주', base9: 3.85, tags: ['all','pol','nur','edu','eng','biz','art'], polName: '경찰학과', criteria: '전주 소재 · 교과/종합 전형별 반영교과 및 경찰 고시반/실무 연계 확인', trend3y: '최근 3개년 전주권 경찰·보건·관광 계열 지원 수요 지속, 전형별 충원율 확인' },
-      { univ: '우석대학교', region: '전북·광주·전남', city: '전북 완주·전주', base9: 4.45, tags: ['all','pol','med','nur','edu','eng','biz','art'], polName: '경찰행정학과', criteria: '전주·완주권 · 교과/종합 전형별 반영과목 및 진로 적합성·성실성 확인', trend3y: '최근 3개년 전형별 합격선 폭이 넓으므로 모집단위별 입결 확인 필수' },
-      { univ: '원광대학교', region: '전북·광주·전남', city: '전북 익산', base9: 3.80, tags: ['all','pol','med','nur','edu','eng','biz','art'], polName: '경찰행정학과', criteria: '전북 익산 소재 · 의치한약·경찰·보건·인문사회 전형별 기준 상이', trend3y: '최근 3개년 의약·보건 계열과 일반 학과 간 성적대 격차 뚜렷' },
-      { univ: '전주교육대학교', region: '전북·광주·전남', city: '전북 전주', base9: 2.85, tags: ['edu'], polName: '', criteria: '전주 소재 교대 · 학종/면접 및 교직적성 평가 기준 확인', trend3y: '최근 3개년 교대 수시 경쟁률·충원 흐름 변동 점검 필요' },
-      { univ: '전남대학교', region: '전북·광주·전남', city: '광주 북구·여수', base9: 2.62, tags: ['all','med','nur','edu','eng','biz','art'], polName: '', criteria: '거점국립대 교과·종합·지역인재 전형별 수능최저 기준 확인', trend3y: '최근 3개년 지역인재·최저 충족 여부에 따른 실질 합격선 차이 확인' },
-      { univ: '조선대학교', region: '전북·광주·전남', city: '광주 동구', base9: 3.65, tags: ['all','pol','med','nur','edu','eng','biz','art'], polName: '경찰행정학과', criteria: '광주 소재 · 의치과·경찰·간호·일반학과별 전형 기준 상이', trend3y: '최근 3개년 광주·전남권 주요 학과별 충원합격 폭 확인 필요' },
+    // 10세트 가상학생 검증 프로필 (9등급제 기준; 5등급제 모드 선택 시 자동 환산 입력)
+    var VIRTUAL_SUSI_STUDENTS = {
+      S01: { title: 'S01 · 최상위 의약·SKY 균형형', note: '국1.2/수1.1/영1.0/과1.2', kor: 1.2, math: 1.1, eng: 1.0, satan: 0, gwatan: 1.2 },
+      S02: { title: 'S02 · 상위 자연 공대 수학강점', note: '국2.3/수1.4/영2.0/과1.6', kor: 2.3, math: 1.4, eng: 2.0, satan: 0, gwatan: 1.6 },
+      S03: { title: 'S03 · 상위 인문 국어·영어강점', note: '국1.5/수2.6/영1.4/사1.7', kor: 1.5, math: 2.6, eng: 1.4, satan: 1.7, gwatan: 0 },
+      S04: { title: 'S04 · 중상위 서울·경찰 지망형', note: '국2.2/수2.5/영2.1/사2.0', kor: 2.2, math: 2.5, eng: 2.1, satan: 2.0, gwatan: 0 },
+      S05: { title: 'S05 · 과목 편차 극심형(우수3교과)', note: '국2.1/수4.8/영2.0/사2.2', kor: 2.1, math: 4.8, eng: 2.0, satan: 2.2, gwatan: 0 },
+      S06: { title: 'S06 · 지방거점국립대 적정 자연형', note: '국2.8/수2.5/영2.6/과2.4', kor: 2.8, math: 2.5, eng: 2.6, satan: 0, gwatan: 2.4 },
+      S07: { title: 'S07 · 수도권 중위권 균형형', note: '국3.1/수3.0/영2.9/사3.0', kor: 3.1, math: 3.0, eng: 2.9, satan: 3.0, gwatan: 0 },
+      S08: { title: 'S08 · 교대·초등교육 지망형', note: '국2.1/수2.3/영2.0/사2.2', kor: 2.1, math: 2.3, eng: 2.0, satan: 2.2, gwatan: 0 },
+      S09: { title: 'S09 · 지방 사립·경찰/보건 실속형', note: '국3.8/수4.0/영3.7/사3.6', kor: 3.8, math: 4.0, eng: 3.7, satan: 3.6, gwatan: 0 },
+      S10: { title: 'S10 · 4등급 중반 학종·상향 도전형', note: '국4.4/수4.6/영4.2/사4.3', kor: 4.4, math: 4.6, eng: 4.2, satan: 4.3, gwatan: 0 }
+    };
 
-      // 대전·충청권
-      { univ: '충남대학교', region: '대전·충청', city: '대전 유성', base9: 2.65, tags: ['all','med','nur','edu','eng','biz','art'], polName: '', criteria: '거점국립대 교과·종합·지역인재 전형별 최저·반영과목 확인', trend3y: '최근 3개년 대전·충청권 거점국립대 선호도 유지, 모집단위별 편차 확인' },
-      { univ: '충북대학교', region: '대전·충청', city: '충북 청주', base9: 2.78, tags: ['all','med','nur','edu','eng','biz'], polName: '', criteria: '거점국립대 교과·종합·지역인재 전형별 반영 기준 확인', trend3y: '최근 3개년 충북권 주요 학과 입결·최저 충족률 추이 확인' },
-      { univ: '순천향대학교', region: '대전·충청', city: '충남 아산', base9: 3.15, tags: ['all','pol','med','nur','eng','biz'], polName: '경찰행정학과', criteria: '충남 아산 소재 · 의예·경찰행정·보건·SW 전형별 기준 확인', trend3y: '최근 3개년 경찰행정·보건계열 지원 관심 지속' },
-      { univ: '건국대학교(글로컬)', region: '대전·충청', city: '충북 충주', base9: 3.55, tags: ['all','pol','med','nur','eng','biz','art'], polName: '경찰학과', criteria: '충북 충주 소재 · Cogito자기추천(학종)·교과전형 기준 확인', trend3y: '최근 3개년 경찰·보건·디자인 계열 지원 추이 확인' },
-      { univ: '한남대학교', region: '대전·충청', city: '대전 대덕', base9: 3.85, tags: ['all','pol','nur','edu','eng','biz','art'], polName: '경찰학과', criteria: '대전 소재 · 교과/종합 전형별 반영과목 확인', trend3y: '최근 3개년 대전권 주요 학과 성적대 흐름 유지' },
-      { univ: '선문대학교', region: '대전·충청', city: '충남 아산', base9: 4.20, tags: ['all','pol','nur','eng','biz'], polName: '경찰행정법학과', criteria: '충남 아산 소재 · 교과/종합 전형별 반영 기준 확인', trend3y: '최근 3개년 전형별 입결·충원율 대조 필요' },
-      { univ: '중부대학교', region: '대전·충청', city: '충남 금산·고양', base9: 4.45, tags: ['all','pol','nur','edu','eng','biz'], polName: '경찰행정학전공', criteria: '충남 금산·경기 고양 · 교과/종합 전형별 기준 확인', trend3y: '최근 3개년 전형별 합격선 흐름 확인 필요' },
-
-      // 대구·부산·울산·경남·경북권
-      { univ: '부산대학교', region: '대구·부산·영남', city: '부산 금정', base9: 2.38, tags: ['all','med','nur','edu','eng','biz','art'], polName: '', criteria: '거점국립대 교과·종합·지역인재 전형별 수능최저 및 반영과목 확인', trend3y: '최근 3개년 부울경 거점국립대 상위권 안정세, 지역인재·최저 기준 중요' },
-      { univ: '경북대학교', region: '대구·부산·영남', city: '대구 북구', base9: 2.42, tags: ['all','med','nur','edu','eng','biz','art'], polName: '', criteria: '거점국립대 교과·종합·지역인재 전형별 수능최저 및 반영과목 확인', trend3y: '최근 3개년 대구·경북 거점국립대 상위권 유지, 모집단위별 편차 점검' },
-      { univ: '영남대학교', region: '대구·부산·영남', city: '경북 경산', base9: 3.18, tags: ['all','pol','med','nur','edu','eng','biz','art'], polName: '경찰행정학과', criteria: '경북 경산 소재 · 교과/종합 전형별 반영 기준 및 최저 확인', trend3y: '최근 3개년 영남권 주요 학과별 내신·최저 흐름 확인' },
-      { univ: '계명대학교', region: '대구·부산·영남', city: '대구 달서', base9: 3.35, tags: ['all','pol','med','nur','edu','eng','biz','art'], polName: '경찰행정학과', criteria: '대구 소재 · 교과/종합 전형별 반영과목 및 면접/최저 확인', trend3y: '최근 3개년 대구권 주요 학과 지원 추이 유지' },
-      { univ: '동의대학교', region: '대구·부산·영남', city: '부산 부산진', base9: 3.85, tags: ['all','pol','med','nur','eng','biz','art'], polName: '경찰행정학과', criteria: '부산 소재 · 교과/종합 전형별 반영 기준 확인', trend3y: '최근 3개년 부산권 주요 학과 충원합격 흐름 확인' },
-
-      // 강원·제주권
-      { univ: '강원대학교', region: '강원·제주', city: '강원 춘천·삼척', base9: 3.05, tags: ['all','med','nur','edu','eng','biz','art'], polName: '', criteria: '거점국립대 교과·종합·지역인재 전형별 반영 기준 확인', trend3y: '최근 3개년 강원권 거점국립대 모집단위별 입결 확인' },
-      { univ: '제주대학교', region: '강원·제주', city: '제주 제주시', base9: 3.25, tags: ['all','med','nur','edu','eng','biz'], polName: '', criteria: '제주 소재 거점국립대 교과·종합·지역인재 전형 기준 확인', trend3y: '최근 3개년 지역인재·전형별 합격선 흐름 확인' }
-    ];
-
-    // 과목별 세부 과목 목록 (사탐·과탐 별도 분리, 누르면 밑으로 펼쳐서 선택)
     var GPA_CARDS = [
-      {
-        key: 'kor',
-        title: '국어 내신',
-        defaultSub: '국어 과목 선택',
-        options: ['공통국어', '화법과 작문', '언어와 매체', '독서', '문학']
-      },
-      {
-        key: 'math',
-        title: '수학 내신',
-        defaultSub: '수학 과목 선택',
-        options: ['공통수학', '수학Ⅰ', '수학Ⅱ', '확률과 통계', '미적분', '기하']
-      },
-      {
-        key: 'eng',
-        title: '영어 내신',
-        defaultSub: '영어 과목 선택',
-        options: ['공통영어', '영어Ⅰ', '영어Ⅱ', '영어 독해와 작문', '실용영어']
-      },
-      {
-        key: 'satan',
-        title: '사탐 내신',
-        defaultSub: '사탐 과목 선택',
-        options: ['생활과 윤리', '윤리와 사상', '한국지리', '세계지리', '동아시아사', '세계사', '경제', '정치와 법', '사회·문화']
-      },
-      {
-        key: 'gwatan',
-        title: '과탐 내신',
-        defaultSub: '과탐 과목 선택',
-        options: ['통합과학', '물리학Ⅰ', '화학Ⅰ', '생명과학Ⅰ', '지구과학Ⅰ', '물리학Ⅱ', '화학Ⅱ', '생명과학Ⅱ', '지구과학Ⅱ']
-      }
+      { key: 'kor', title: '국어 내신', defaultSub: '국어 과목 선택', options: ['공통국어', '화법과 작문', '언어와 매체', '독서', '문학'] },
+      { key: 'math', title: '수학 내신', defaultSub: '수학 과목 선택', options: ['공통수학', '수학Ⅰ', '수학Ⅱ', '확률과 통계', '미적분', '기하'] },
+      { key: 'eng', title: '영어 내신', defaultSub: '영어 과목 선택', options: ['공통영어', '영어Ⅰ', '영어Ⅱ', '영어 독해와 작문', '실용영어'] },
+      { key: 'satan', title: '사탐 내신', defaultSub: '사탐 과목 선택', options: ['생활과 윤리', '윤리와 사상', '한국지리', '세계지리', '동아시아사', '세계사', '경제', '정치와 법', '사회·문화'] },
+      { key: 'gwatan', title: '과탐 내신', defaultSub: '과탐 과목 선택', options: ['통합과학', '물리학Ⅰ', '화학Ⅰ', '생명과학Ⅰ', '지구과학Ⅰ', '물리학Ⅱ', '화학Ⅱ', '생명과학Ⅱ', '지구과학Ⅱ'] }
     ];
 
-    // 첫 화면 전 과목 0 세팅
     var state = {
       gradeScale: 5,
       gpa: { kor: 0, math: 0, eng: 0, satan: 0, gwatan: 0 },
       selectedSub: { kor: '', math: '', eng: '', satan: '', gwatan: '' },
       openDropdownKey: null,
       portfolio: [],
-      expandedAnalysisId: null
+      expandedAnalysisId: null,
+      priorityTier: ''
     };
 
     var latestFreeItems = [];
 
     function toCut5(cut9) {
-      if (cut9 <= 2.5) return 1.00 + (cut9 - 1.0) * 0.43;
-      if (cut9 <= 4.5) return 1.645 + (cut9 - 2.5) * 0.48;
-      return Math.min(5.00, 2.605 + (cut9 - 4.5) * 0.53);
+      if (cut9 <= 0) return 0;
+      if (cut9 <= 2.5) return Math.round((1.00 + (cut9 - 1.0) * 0.43) * 100) / 100;
+      if (cut9 <= 4.5) return Math.round((1.645 + (cut9 - 2.5) * 0.48) * 100) / 100;
+      return Math.round(Math.min(5.00, 2.605 + (cut9 - 4.5) * 0.53) * 100) / 100;
     }
 
-    // 0.00 허용 (미입력 상태), 입력 시 1.00 ~ 최대등급 범위로 보정
+    function toCut9From5(g5) {
+      if (g5 <= 0) return 0;
+      if (g5 <= 1.645) return Math.round(Math.max(1.0, 1.0 + (g5 - 1.0) / 0.43) * 100) / 100;
+      if (g5 <= 2.605) return Math.round((2.5 + (g5 - 1.645) / 0.48) * 100) / 100;
+      return Math.round(Math.min(9.0, 4.5 + (g5 - 2.605) / 0.53) * 100) / 100;
+    }
+
     function clampGpa(val) {
       var n = parseFloat(val);
       if (isNaN(n) || n <= 0) return 0;
@@ -271,9 +409,522 @@
       return Math.round(n * 100) / 100;
     }
 
+    function getCurrentGpaIn9Scale() {
+      var res = {};
+      ['kor', 'math', 'eng', 'satan', 'gwatan'].forEach(function(k) {
+        var v = state.gpa[k] || 0;
+        if (v <= 0) res[k] = 0;
+        else res[k] = state.gradeScale === 5 ? toCut9From5(v) : v;
+      });
+      return res;
+    }
+
+    function computeGpaStats() {
+      var sum = 0, cnt = 0;
+      var sum9 = 0;
+      var g9 = getCurrentGpaIn9Scale();
+      ['kor', 'math', 'eng', 'satan', 'gwatan'].forEach(function(k) {
+        var v = state.gpa[k] || 0;
+        if (v > 0) {
+          sum += v;
+          sum9 += g9[k];
+          cnt += 1;
+        }
+      });
+      return {
+        avg: cnt > 0 ? (sum / cnt) : 0,
+        avg9: cnt > 0 ? (sum9 / cnt) : 0,
+        count: cnt,
+        hasInput: cnt > 0,
+        gpa9: g9
+      };
+    }
+
+    // ==================== 대학별 수시 정밀 환산 엔진 ====================
+    function calcSusiPrecision(u, stats, majorOffset) {
+      var offset = Number(majorOffset) || 0;
+      var cut9Gyo = Math.max(1.05, Math.min(7.00, (Number(u.cut9_gyogwa) || (Number(u.base9) - 0.1)) + offset));
+      var cut9Jong = Math.max(1.10, Math.min(7.50, (Number(u.cut9_jonghap) || (Number(u.base9) + 0.2)) + offset));
+      var cut5Gyo = toCut5(cut9Gyo);
+      var cut5Jong = toCut5(cut9Jong);
+
+      if (!stats || !stats.hasInput) {
+        return {
+          conv9: 0, conv5: 0,
+          cut9Gyo: cut9Gyo, cut9Jong: cut9Jong, cut5Gyo: cut5Gyo, cut5Jong: cut5Jong,
+          probGyo: 50, probJong: 50, bestProb: 50, bestType: '내신 미입력',
+          tier: '적정', diffBest: 0, tag: '', usedTop3: u.tam_rule === 'top3'
+        };
+      }
+
+      var g9 = stats.gpa9;
+      var avg9 = stats.avg9;
+      var pKor = g9.kor > 0 ? g9.kor : avg9;
+      var pMath = g9.math > 0 ? g9.math : avg9;
+      var pEng = g9.eng > 0 ? g9.eng : avg9;
+      var hasSat = g9.satan > 0;
+      var hasGwa = g9.gwatan > 0;
+
+      var pTam = avg9;
+      if (u.tam_rule === 'sci_prefer' && hasGwa) pTam = g9.gwatan;
+      else if (hasSat && hasGwa) pTam = Math.min(g9.satan, g9.gwatan);
+      else if (hasGwa) pTam = g9.gwatan;
+      else if (hasSat) pTam = g9.satan;
+
+      var wk = Number(u.w_kor) || 25;
+      var wm = Number(u.w_math) || 25;
+      var we = Number(u.w_eng) || 25;
+      var wt = Number(u.w_tam) || 25;
+
+      var conv9 = 0;
+      var tag = '';
+      var usedTop3 = (u.tam_rule === 'top3');
+
+      if (usedTop3) {
+        var top3 = [pKor, pMath, pEng, pTam].sort(function(a, b) { return a - b; });
+        conv9 = top3[0] * 0.35 + top3[1] * 0.35 + top3[2] * 0.30;
+        var spread = top3[3] - top3[0];
+        if (spread >= 1.5) tag = '우수3교과 대폭 유리';
+        else tag = '우수3교과 반영';
+      } else {
+        var tw = wk + wm + we + wt;
+        if (tw <= 0) tw = 100;
+        conv9 = (pKor * wk + pMath * wm + pEng * we + pTam * wt) / tw;
+        if (u.tam_rule === 'sci_prefer' && hasGwa) {
+          conv9 = Math.max(1.0, conv9 - 0.08);
+          tag = '과탐·공학 우대';
+        }
+      }
+
+      if (!tag && wm >= 35 && pMath <= avg9 - 0.35) tag = '수학 비중(' + wm + '%) 유리';
+      if (!tag && (wk + we) >= 55 && ((pKor + pEng) / 2) <= avg9 - 0.35) tag = '국·영 비중 유리';
+      if (!tag && u.tam_rule === 'best' && hasSat && hasGwa) tag = '우수 탐구 반영';
+
+      conv9 = Math.round(conv9 * 100) / 100;
+      var conv5 = toCut5(conv9);
+
+      var diffGyo = cut9Gyo - conv9;
+      var diffJong = cut9Jong - conv9;
+      var addBonus = ((Number(u.add_pass_pct) || 100) - 100) * 0.05;
+
+      var probGyo = Math.round(Math.max(8, Math.min(98, 62 + diffGyo * 55 + addBonus)));
+      var probJong = Math.round(Math.max(10, Math.min(96, 60 + diffJong * 42 + addBonus)));
+      var bestProb = Math.max(probGyo, probJong);
+      var bestType = probGyo >= probJong ? '교과 유리' : '학종 추천';
+      var tier = bestProb >= 75 ? '안정' : (bestProb >= 52 ? '적정' : '소신');
+
+      return {
+        conv9: conv9, conv5: conv5,
+        cut9Gyo: Math.round(cut9Gyo * 100) / 100,
+        cut9Jong: Math.round(cut9Jong * 100) / 100,
+        cut5Gyo: cut5Gyo, cut5Jong: cut5Jong,
+        probGyo: probGyo, probJong: probJong,
+        bestProb: bestProb, bestType: bestType, tier: tier,
+        diffBest: Math.round(Math.max(diffGyo, diffJong) * 100) / 100,
+        tag: tag, usedTop3: usedTop3
+      };
+    }
+
+    // 내 성적대 맞춤 추천순 정렬
+    function getSmartSortBucket(prec) {
+      if (prec.bestProb >= 52 && prec.diffBest <= 0.70) return 0;
+      if (prec.bestProb >= 32 && prec.bestProb < 52) return 1;
+      if (prec.bestProb >= 52 && prec.diffBest > 0.70) return 2;
+      return 3;
+    }
+
+    function smartSortCompareItems(a, b, hasInput, activePriorityTier) {
+      if (!hasInput) return a.base9 - b.base9;
+      var pa = a.prec, pb = b.prec;
+      if (activePriorityTier) {
+        var am = pa.tier === activePriorityTier ? 1 : 0;
+        var bm = pb.tier === activePriorityTier ? 1 : 0;
+        if (am !== bm) return bm - am;
+        if (am === 1) {
+          if (activePriorityTier === '소신') {
+            if (pb.bestProb !== pa.bestProb) return pb.bestProb - pa.bestProb;
+            return a.base9 - b.base9;
+          }
+          if (a.base9 !== b.base9) return a.base9 - b.base9;
+          return pb.bestProb - pa.bestProb;
+        }
+      }
+      var ba = getSmartSortBucket(pa);
+      var bb = getSmartSortBucket(pb);
+      if (ba !== bb) return ba - bb;
+      if (ba === 0 || ba === 2) {
+        if (a.base9 !== b.base9) return a.base9 - b.base9;
+        return pb.bestProb - pa.bestProb;
+      }
+      if (pb.bestProb !== pa.bestProb) return pb.bestProb - pa.bestProb;
+      return a.base9 - b.base9;
+    }
+
+    // ==================== 가상학생 빠른입력 & 10명 일괄검증 ====================
+    function applyVirtualStudent(code) {
+      if (!code || !VIRTUAL_SUSI_STUDENTS[code]) return;
+      var st = VIRTUAL_SUSI_STUDENTS[code];
+      ['kor', 'math', 'eng', 'satan', 'gwatan'].forEach(function(k) {
+        var v9 = st[k] || 0;
+        if (v9 <= 0) state.gpa[k] = 0;
+        else state.gpa[k] = state.gradeScale === 5 ? toCut5(v9) : v9;
+      });
+      state.openDropdownKey = null;
+      renderGpaInputs();
+      updateGpaDisplayAndPortfolio();
+      renderFreeMajorSearch();
+    }
+
+    function openBatchVerifyModal() {
+      var tbody = document.getElementById('batch-verify-tbody');
+      var sub = document.getElementById('batch-verify-sub');
+      if (sub) sub.textContent = '현재 적용 DB: ' + currentDbLabel + ' · 각 학생 유형별 [내 성적대 맞춤 추천 TOP 3] 결과입니다.';
+      if (!tbody) return;
+
+      var codes = Object.keys(VIRTUAL_SUSI_STUDENTS);
+      tbody.innerHTML = codes.map(function(code) {
+        var st = VIRTUAL_SUSI_STUDENTS[code];
+        var vals = [st.kor, st.math, st.eng, st.satan, st.gwatan].filter(function(v) { return v > 0; });
+        var avg9 = vals.reduce(function(a, b) { return a + b; }, 0) / vals.length;
+        var fakeStats = {
+          avg: avg9, avg9: avg9, count: vals.length, hasInput: true,
+          gpa9: { kor: st.kor, math: st.math, eng: st.eng, satan: st.satan, gwatan: st.gwatan }
+        };
+        var ranked = NATIONAL_UNIVERSITIES.map(function(u) {
+          return { univ_name: u.univ_name, base9: Number(u.base9) || 3.0, prec: calcSusiPrecision(u, fakeStats, 0) };
+        });
+        ranked.sort(function(a, b) { return smartSortCompareItems(a, b, true, ''); });
+
+        var top3Html = ranked.slice(0, 3).map(function(it, idx) {
+          var p = it.prec;
+          var cls = p.tier === '안정' ? 'bg-emerald-100 text-emerald-900' : (p.tier === '적정' ? 'bg-blue-100 text-blue-900' : 'bg-rose-100 text-rose-800');
+          return '<div class="flex flex-wrap items-center gap-1 py-0.5">' +
+            '<span class="font-black text-slate-800">' + (idx + 1) + '. ' + it.univ_name + '</span>' +
+            '<span class="px-1.5 py-0.5 rounded text-[10px] font-black ' + cls + '">' + p.tier + ' ' + p.bestProb + '%</span>' +
+            '<span class="text-[10px] font-bold text-indigo-700">' + p.bestType + '</span>' +
+            '<span class="text-[10px] text-slate-500">(환산 ' + p.conv9.toFixed(2) + ' / 교과 ' + p.cut9Gyo.toFixed(2) + ' · 학종 ' + p.cut9Jong.toFixed(2) + ')</span>' +
+          '</div>';
+        }).join('');
+
+        return '<tr class="hover:bg-slate-50">' +
+          '<td class="py-2.5 px-3 font-black text-slate-900 whitespace-nowrap">' + st.title + '</td>' +
+          '<td class="py-2.5 px-3 font-bold text-slate-600 whitespace-nowrap">' + st.note + '</td>' +
+          '<td class="py-2.5 px-3">' + top3Html + '</td>' +
+          '<td class="py-2.5 px-3 text-center"><button type="button" onclick="applyVirtualStudent(\'' + code + '\'); closeBatchVerifyModal();" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black cursor-pointer">적용</button></td>' +
+        '</tr>';
+      }).join('');
+      document.getElementById('batch-verify-modal').classList.remove('hidden');
+    }
+
+    function closeBatchVerifyModal() {
+      document.getElementById('batch-verify-modal').classList.add('hidden');
+    }
+
+    // ==================== CSV 파싱 & 구글 시트 실시간 자동 연동 ====================
+    function parseCsvRows(text) {
+      var clean = String(text || '').replace(/^\uFEFF/, '');
+      var rows = [];
+      var curRow = [], curField = '', inQuotes = false;
+      for (var i = 0; i < clean.length; i++) {
+        var ch = clean.charAt(i), next = clean.charAt(i + 1);
+        if (inQuotes) {
+          if (ch === '"' && next === '"') { curField += '"'; i++; }
+          else if (ch === '"') { inQuotes = false; }
+          else { curField += ch; }
+        } else {
+          if (ch === '"') { inQuotes = true; }
+          else if (ch === ',') { curRow.push(curField); curField = ''; }
+          else if (ch === '\r' && next === '\n') { curRow.push(curField); rows.push(curRow); curRow = []; curField = ''; i++; }
+          else if (ch === '\n' || ch === '\r') { curRow.push(curField); rows.push(curRow); curRow = []; curField = ''; }
+          else { curField += ch; }
+        }
+      }
+      if (curField.length > 0 || curRow.length > 0) { curRow.push(curField); rows.push(curRow); }
+      return rows.filter(function(r) { return r.some(function(c) { return String(c || '').trim().length > 0; }); });
+    }
+
+    function buildSusiUnivFromCsvRow(headerIdxMap, row, rowIdx) {
+      function getCol(name, fallback) {
+        var idx = headerIdxMap[name];
+        if (idx === undefined || idx < 0 || idx >= row.length) return fallback;
+        var v = String(row[idx] || '').trim();
+        return v !== '' ? v : fallback;
+      }
+      var univName = getCol('univ_name', '');
+      if (!univName) return null;
+      var base9 = parseFloat(getCol('base9', '3.0')) || 3.0;
+      return {
+        id: getCol('id', 'susi-row-' + rowIdx),
+        univ_name: univName,
+        region: getCol('region', '서울'),
+        city: getCol('city', ''),
+        base9: base9,
+        tags: getCol('tags', 'all,eng,biz'),
+        pol_name: getCol('pol_name', ''),
+        w_kor: parseFloat(getCol('w_kor', '25')) || 25,
+        w_math: parseFloat(getCol('w_math', '25')) || 25,
+        w_eng: parseFloat(getCol('w_eng', '25')) || 25,
+        w_tam: parseFloat(getCol('w_tam', '25')) || 25,
+        tam_rule: getCol('tam_rule', 'balanced'),
+        cut9_gyogwa: parseFloat(getCol('cut9_gyogwa', String(Math.max(1.05, base9 - 0.1)))) || Math.max(1.05, base9 - 0.1),
+        cut9_jonghap: parseFloat(getCol('cut9_jonghap', String(base9 + 0.2))) || (base9 + 0.2),
+        min_suneung: getCol('min_suneung', '대학별 모집요강 확인'),
+        rate_3yr: parseFloat(getCol('rate_3yr', '9.0')) || 9.0,
+        add_pass_pct: parseFloat(getCol('add_pass_pct', '100')) || 100,
+        criteria: getCol('criteria', '전형별 교과/서류 반영기준 확인'),
+        trend3y: getCol('trend3y', '최근 3개년 입시결과 추이 확인')
+      };
+    }
+
+    function parseAndApplyCsvText(csvText, sourceLabel, isFromLiveSheet) {
+      var rows = parseCsvRows(csvText);
+      if (rows.length < 2) throw new Error('CSV 행이 부족합니다.');
+      var headers = rows[0].map(function(h) { return String(h || '').trim().toLowerCase(); });
+      var headerIdxMap = {};
+      headers.forEach(function(h, idx) { headerIdxMap[h] = idx; });
+      if (headerIdxMap['univ_name'] === undefined || (headerIdxMap['base9'] === undefined && headerIdxMap['cut9_gyogwa'] === undefined)) {
+        throw new Error('수시 표준 헤더(univ_name, base9, cut9_gyogwa)를 찾지 못했습니다.');
+      }
+      var parsedList = [];
+      var seenIds = {};
+      for (var r = 1; r < rows.length; r++) {
+        var obj = buildSusiUnivFromCsvRow(headerIdxMap, rows[r], r);
+        if (!obj) continue;
+        if (seenIds[obj.id]) obj.id = obj.id + '-' + r;
+        seenIds[obj.id] = true;
+        parsedList.push(obj);
+      }
+      if (parsedList.length === 0) throw new Error('유효한 대학 행이 없습니다.');
+
+      NATIONAL_UNIVERSITIES = parsedList;
+      isUsingCustomDb = true;
+      isLiveSheetConnected = !!isFromLiveSheet;
+      var now = new Date();
+      lastLiveSyncTime = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+      currentDbLabel = isFromLiveSheet
+        ? ('구글시트 실시간 연동 (' + parsedList.length + '개 대학 · ' + lastLiveSyncTime + ')')
+        : ('사용자 CSV 적용 (' + sourceLabel + ' · ' + parsedList.length + '개 대학)');
+      try {
+        localStorage.setItem(CUSTOM_SUSI_DB_KEY, JSON.stringify({ fileName: sourceLabel, isLiveSheet: !!isFromLiveSheet, items: parsedList }));
+      } catch (se) {}
+      syncDbBadge();
+      renderFreeMajorSearch();
+      return parsedList.length;
+    }
+
+    function buildGoogleSheetCsvUrls(rawUrl, tabName) {
+      var url = String(rawUrl || '').trim();
+      var tab = String(tabName || DEFAULT_LIVE_SHEET_TAB).trim() || DEFAULT_LIVE_SHEET_TAB;
+      if (!url) return [];
+      var ts = Date.now();
+      var sep = url.indexOf('?') !== -1 ? '&' : '?';
+      if (/output=csv/i.test(url) || /\.csv(\?|$)/i.test(url)) return [url + sep + '_t=' + ts];
+      var m = url.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      if (m && m[1]) {
+        return [
+          'https://docs.google.com/spreadsheets/d/' + m[1] + '/gviz/tq?tqx=out:csv&sheet=' + encodeURIComponent(tab) + '&_t=' + ts,
+          'https://docs.google.com/spreadsheets/d/' + m[1] + '/export?format=csv&_t=' + ts
+        ];
+      }
+      return [url + sep + '_t=' + ts];
+    }
+
+    async function fetchWithTimeout(url, options, timeoutMs) {
+      var controller = new AbortController();
+      var timer = setTimeout(function() { controller.abort(); }, timeoutMs || 8000);
+      try { return await fetch(url, Object.assign({}, options || {}, { signal: controller.signal })); }
+      finally { clearTimeout(timer); }
+    }
+
+    async function syncFromGoogleSheet(isManual) {
+      var btn = document.getElementById('btn-sync-sheet-now');
+      var modalBtn = document.getElementById('btn-modal-test-sync');
+      var statusMsg = document.getElementById('sheet-sync-status-msg');
+      var candidates = buildGoogleSheetCsvUrls(liveSheetConfig.url, liveSheetConfig.tab);
+      if (candidates.length === 0) {
+        if (isManual) alert('구글 시트 주소를 먼저 입력해 주세요.');
+        return false;
+      }
+
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ 시트 동기화 중...'; }
+      if (modalBtn) { modalBtn.disabled = true; modalBtn.textContent = '⏳ 연결 중...'; }
+
+      var lastErr = '';
+      for (var i = 0; i < candidates.length; i++) {
+        try {
+          var res = await fetchWithTimeout(candidates[i], { method: 'GET', cache: 'no-store' }, 8000);
+          if (!res.ok) { lastErr = 'HTTP ' + res.status; continue; }
+          var text = await res.text();
+          if (!text || /^\s*<!doctype\s+html|^\s*<html/i.test(text)) {
+            lastErr = '시트가 비공개 상태입니다.';
+            continue;
+          }
+          var cnt = parseAndApplyCsvText(text, '구글시트(' + liveSheetConfig.tab + ')', true);
+          var okText = '✅ 수시 구글 시트 실시간 동기화 완료! 총 ' + cnt + '개 대학 데이터를 최신 상태로 반영했습니다 (' + lastLiveSyncTime + ').';
+          if (statusMsg) statusMsg.textContent = okText;
+          if (btn) { btn.disabled = false; btn.textContent = '🔄 시트 새로고침'; }
+          if (modalBtn) { modalBtn.disabled = false; modalBtn.textContent = '저장 및 지금 동기화'; }
+          if (isManual) alert(okText);
+          return true;
+        } catch (err) {
+          lastErr = err && err.message ? err.message : '네트워크/권한 오류';
+        }
+      }
+
+      if (btn) { btn.disabled = false; btn.textContent = '🔄 시트 새로고침'; }
+      if (modalBtn) { modalBtn.disabled = false; modalBtn.textContent = '저장 및 지금 동기화'; }
+
+      var failGuide = '수시 구글 시트가 아직 비공개(권한 제한) 상태여서 기본 내장 DB(150개 대학)를 유지합니다. 시트 우측 상단 [공유] → [링크가 있는 모든 사용자 · 뷰어]로 바꾼 뒤 [🔄 시트 새로고침]을 눌러주세요.';
+      if (statusMsg) statusMsg.textContent = '⚠️ ' + failGuide + ' (사유: ' + lastErr + ')';
+      if (isManual) {
+        alert('⚠️ 실시간 동기화 대기 중\n\n' + failGuide);
+        openSheetSyncModal();
+      }
+      return false;
+    }
+
+    function openSheetSyncModal() {
+      document.getElementById('sheet-url-input').value = liveSheetConfig.url || DEFAULT_LIVE_SHEET_URL;
+      document.getElementById('sheet-tab-input').value = liveSheetConfig.tab || DEFAULT_LIVE_SHEET_TAB;
+      document.getElementById('sheet-open-link').href = liveSheetConfig.url || DEFAULT_LIVE_SHEET_URL;
+      document.getElementById('sheet-sync-modal').classList.remove('hidden');
+    }
+
+    function closeSheetSyncModal() {
+      document.getElementById('sheet-sync-modal').classList.add('hidden');
+    }
+
+    function resetSheetUrlToDefault() {
+      liveSheetConfig = { url: DEFAULT_LIVE_SHEET_URL, tab: DEFAULT_LIVE_SHEET_TAB };
+      try { localStorage.removeItem(LIVE_SUSI_SHEET_CFG_KEY); } catch (e) {}
+      openSheetSyncModal();
+    }
+
+    async function saveAndSyncGoogleSheet() {
+      var newUrl = (document.getElementById('sheet-url-input').value || '').trim();
+      var newTab = (document.getElementById('sheet-tab-input').value || '').trim() || DEFAULT_LIVE_SHEET_TAB;
+      if (!newUrl) { alert('구글 시트 주소를 입력해 주세요.'); return; }
+      liveSheetConfig = { url: newUrl, tab: newTab };
+      try { localStorage.setItem(LIVE_SUSI_SHEET_CFG_KEY, JSON.stringify(liveSheetConfig)); } catch (e) {}
+      document.getElementById('sheet-open-link').href = newUrl;
+      await syncFromGoogleSheet(true);
+    }
+
+    function triggerCsvUpload() {
+      var inp = document.getElementById('csv-db-file-input');
+      if (inp) { inp.value = ''; inp.click(); }
+    }
+
+    function handleCsvFileUpload(evt) {
+      var file = evt && evt.target && evt.target.files && evt.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          var cnt = parseAndApplyCsvText(e.target.result, file.name, false);
+          alert('✅ "' + file.name + '"에서 총 ' + cnt + '개 수시 대학 데이터를 불러와 즉시 반영했습니다.');
+        } catch (err) {
+          alert('CSV 파일을 읽는 중 오류가 발생했습니다: ' + err.message);
+        }
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function downloadCurrentDbCsv() {
+      var cols = ['id','univ_name','region','city','base9','tags','pol_name','w_kor','w_math','w_eng','w_tam','tam_rule','cut9_gyogwa','cut9_jonghap','min_suneung','rate_3yr','add_pass_pct','criteria','trend3y'];
+      function escCsv(val) {
+        var s = String(val === undefined || val === null ? '' : val);
+        if (s.indexOf(',') !== -1 || s.indexOf('"') !== -1 || s.indexOf('\n') !== -1) return '"' + s.replace(/"/g, '""') + '"';
+        return s;
+      }
+      var lines = [cols.join(',')];
+      NATIONAL_UNIVERSITIES.forEach(function(u) {
+        var row = cols.map(function(c) { return u[c]; });
+        lines.push(row.map(escCsv).join(','));
+      });
+      var blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'susi_data_export.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function resetToDefaultDb() {
+      NATIONAL_UNIVERSITIES = DEFAULT_SUSI_UNIVS.slice();
+      isUsingCustomDb = false;
+      isLiveSheetConnected = false;
+      currentDbLabel = '기본 수시 DB (' + NATIONAL_UNIVERSITIES.length + '개 대학)';
+      try { localStorage.removeItem(CUSTOM_SUSI_DB_KEY); } catch (e) {}
+      syncDbBadge();
+      renderFreeMajorSearch();
+    }
+
+    function loadLiveSheetConfig() {
+      try {
+        var raw = localStorage.getItem(LIVE_SUSI_SHEET_CFG_KEY);
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && parsed.url) {
+            liveSheetConfig.url = String(parsed.url).trim();
+            liveSheetConfig.tab = String(parsed.tab || DEFAULT_LIVE_SHEET_TAB).trim() || DEFAULT_LIVE_SHEET_TAB;
+          }
+        }
+      } catch (e) {}
+    }
+
+    function initSusiDatabase() {
+      try {
+        var saved = localStorage.getItem(CUSTOM_SUSI_DB_KEY);
+        if (saved) {
+          var parsed = JSON.parse(saved);
+          if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
+            NATIONAL_UNIVERSITIES = parsed.items;
+            isUsingCustomDb = true;
+            currentDbLabel = '저장된 CSV 적용 (' + (parsed.fileName || '저장됨') + ' · ' + NATIONAL_UNIVERSITIES.length + '개 대학)';
+            syncDbBadge();
+            return;
+          }
+        }
+      } catch (e) {}
+      NATIONAL_UNIVERSITIES = DEFAULT_SUSI_UNIVS.slice();
+      isUsingCustomDb = false;
+      isLiveSheetConnected = false;
+      currentDbLabel = '기본 수시 DB (' + NATIONAL_UNIVERSITIES.length + '개 대학)';
+      syncDbBadge();
+    }
+
+    function syncDbBadge() {
+      var badge = document.getElementById('db-source-badge');
+      var resetBtn = document.getElementById('btn-reset-default-db');
+      var hdrBtn = document.getElementById('header-sheet-sync-btn');
+      if (badge) {
+        badge.textContent = (isLiveSheetConnected || isUsingCustomDb ? '🟢 ' : '📊 ') + currentDbLabel;
+        badge.className = (isLiveSheetConnected || isUsingCustomDb)
+          ? 'px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 text-[11px] font-black'
+          : 'px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-800 text-[11px] font-black';
+      }
+      if (resetBtn) resetBtn.classList.toggle('hidden', !(isUsingCustomDb && !isLiveSheetConnected));
+      if (hdrBtn) {
+        if (isLiveSheetConnected) {
+          hdrBtn.textContent = '🟢 시트 실시간 연동 (' + NATIONAL_UNIVERSITIES.length + ')';
+          hdrBtn.className = 'px-3 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-xs font-extrabold transition cursor-pointer';
+        } else {
+          hdrBtn.textContent = '🔗 구글시트 실시간 연동';
+          hdrBtn.className = 'px-3 py-2 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-950 text-xs font-extrabold transition cursor-pointer';
+        }
+      }
+    }
+
+    // ==================== 내신 입력 & 전략 필터 제어 ====================
     function resetAllGpaToZero() {
       state.gpa = { kor: 0, math: 0, eng: 0, satan: 0, gwatan: 0 };
       state.openDropdownKey = null;
+      var vs = document.getElementById('virtual-student-select');
+      if (vs) vs.value = '';
       renderGpaInputs();
       updateGpaDisplayAndPortfolio();
       renderFreeMajorSearch();
@@ -281,7 +932,14 @@
 
     function setGradeScale(scale) {
       if (state.gradeScale === scale) return;
+      var prevScale = state.gradeScale;
       state.gradeScale = scale;
+      Object.keys(state.gpa).forEach(function(k) {
+        var v = state.gpa[k] || 0;
+        if (v > 0) {
+          state.gpa[k] = (prevScale === 5 && scale === 9) ? toCut9From5(v) : toCut5(v);
+        }
+      });
       var s5 = document.getElementById('scale-5');
       var s9 = document.getElementById('scale-9');
       if (scale === 5) {
@@ -291,14 +949,39 @@
         s9.className = 'px-3 py-1 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950 shadow-xs transition cursor-pointer';
         s5.className = 'px-3 py-1 rounded-xl text-xs font-extrabold text-slate-700 hover:text-slate-950 transition cursor-pointer';
       }
-      // 스케일 변경 시 기존 0 초과 점수가 최대등급 초과하면 클램프
-      var maxG = state.gradeScale === 5 ? 5.00 : 9.00;
-      Object.keys(state.gpa).forEach(function(k) {
-        if (state.gpa[k] > maxG) state.gpa[k] = maxG;
-      });
       renderGpaInputs();
       updateGpaDisplayAndPortfolio();
       renderFreeMajorSearch();
+    }
+
+    function selectPriorityTier(tierName) {
+      state.priorityTier = (state.priorityTier === tierName) ? '' : tierName;
+      var tierSel = document.getElementById('tier-filter');
+      if (tierSel) tierSel.value = '전체';
+      syncPriorityButtons();
+      renderFreeMajorSearch();
+    }
+
+    function onTierDropdownChange() {
+      state.priorityTier = '';
+      syncPriorityButtons();
+      renderFreeMajorSearch();
+    }
+
+    function syncPriorityButtons() {
+      var map = [
+        { id: 'strat-btn-reach', tier: '소신', activeCls: 'bg-rose-100 ring-1 ring-rose-400' },
+        { id: 'strat-btn-fit', tier: '적정', activeCls: 'bg-blue-100 ring-1 ring-blue-400' },
+        { id: 'strat-btn-safe', tier: '안정', activeCls: 'bg-emerald-100 ring-1 ring-emerald-400' }
+      ];
+      map.forEach(function(item) {
+        var el = document.getElementById(item.id);
+        if (!el) return;
+        el.className = 'w-full flex justify-between items-center px-2 py-1 rounded-lg transition cursor-pointer ' +
+          (state.priorityTier === item.tier ? item.activeCls : 'hover:bg-slate-100');
+      });
+      var resetBtn = document.getElementById('btn-reset-priority');
+      if (resetBtn) resetBtn.classList.toggle('hidden', !state.priorityTier);
     }
 
     function toggleSubDropdown(key) {
@@ -368,37 +1051,23 @@
 
     function stepGpa(key, delta) {
       var cur = state.gpa[key] || 0;
-      if (cur === 0 && delta > 0) {
-        state.gpa[key] = 1.00;
-      } else {
-        state.gpa[key] = clampGpa(cur + delta);
-      }
+      if (cur === 0 && delta > 0) state.gpa[key] = 1.00;
+      else state.gpa[key] = clampGpa(cur + delta);
       renderGpaInputs();
       updateGpaDisplayAndPortfolio();
       renderFreeMajorSearch();
     }
 
-    // 0보다 큰 입력 과목들의 평균 계산 (모두 0이면 0 반환)
-    function computeGpaStats() {
-      var sum = 0;
-      var cnt = 0;
-      Object.keys(state.gpa).forEach(function(k) {
-        var v = state.gpa[k];
-        if (v > 0) {
-          sum += v;
-          cnt += 1;
-        }
-      });
-      return { avg: cnt > 0 ? (sum / cnt) : 0, count: cnt };
-    }
-
     function updateGpaDisplayAndPortfolio() {
       var st = computeGpaStats();
       document.getElementById('avg-gpa-display').textContent = st.avg.toFixed(2);
-      document.getElementById('active-sub-count').textContent = '(입력 ' + st.count + '과목)';
+      document.getElementById('scale-badge-pill').textContent = state.gradeScale + '등급제 기준';
+      document.getElementById('active-sub-count').textContent =
+        '입력 ' + st.count + '과목 · ' + (state.gradeScale === 5 ? ('9등급 환산 ' + st.avg9.toFixed(2)) : ('5등급 환산 ' + toCut5(st.avg9).toFixed(2)));
       document.getElementById('portfolio-summary-line').textContent =
         state.gradeScale + '등급제 · ' + (st.count > 0 ? ('내 입력 내신 ' + st.avg.toFixed(2) + '등급 기준') : '내신 0.00(미입력)');
       renderPortfolio();
+      runSusiSimulation(false);
     }
 
     function setFreeMajor(kw) {
@@ -417,211 +1086,240 @@
 
       if (!q) {
         return {
-          tag: 'all',
-          strictOnly: false,
-          cutOffset: 0,
-          suneung: function(c9) {
-            return c9 <= 2.0 ? '수시 최저 적용 전형 다수 · 수능/모의고사 1.5~2.2등급권'
-                 : (c9 <= 3.2 ? '수시 최저 일부 적용 · 수능/모의고사 2.5~3.5등급권' : '수시 최저 미적용 중심 · 수능/모의고사 3.6~5.0등급권');
-          },
-          hakjong: function(u) {
-            return u.univ + ' 기준 주요 교과 학업성취도, 전공 관련 탐구 활동, 학교생활 성실도 및 협업 역량 평가.';
-          },
-          setek: function() {
-            return '교과 수업 핵심 개념을 관심 분야 사례와 연결해 조사·분석·성찰한 탐구 세특 작성.';
-          }
+          tag: 'all', strictOnly: false, cutOffset: 0,
+          suneung: function(u) { return u.min_suneung || '대학별 수시 최저 요강 확인'; },
+          hakjong: function(u) { return u.univ_name + ' 기준 주요 교과 학업성취도, 전공 관련 탐구 활동, 학교생활 성실도 및 협업 역량 평가.'; },
+          setek: function() { return '교과 수업 핵심 개념을 관심 분야 사례와 연결해 조사·분석·성찰한 탐구 세특 작성.'; }
         };
       }
-
       if (q.indexOf('경찰') !== -1 || q.indexOf('치안') !== -1 || q.indexOf('범죄') !== -1) {
         return {
-          tag: 'pol',
-          strictOnly: true,
-          cutOffset: -0.10,
-          suneung: function(c9) {
-            return c9 <= 2.4 ? '수시 최저 일부 적용(2개 합 5 수준) · 수능/모의고사 2.0~2.6등급권'
-                 : (c9 <= 3.6 ? '수시 최저 대체로 미적용 · 수능/모의고사 3.0~4.0등급권' : '수시 최저 미적용 · 수능/모의고사 4.1~5.5등급권');
-          },
-          hakjong: function(u) {
-            return u.univ + ' ' + (u.polName || '경찰행정학과') + ': 형사사법·치안정책 관심도, 규칙 준수 및 공동체 리더십·봉사 기록 확인.';
-          },
-          setek: function() {
-            return '정치와 법·사회문화·생활과 윤리 세특에서 "범죄 예방 정책과 인권 보호", "사이버 치안 및 청소년 선도 제도" 탐구 기록.';
-          }
+          tag: 'pol', strictOnly: true, cutOffset: -0.10,
+          suneung: function(u) { return u.min_suneung + ' (경찰계열 기준 확인)'; },
+          hakjong: function(u) { return u.univ_name + ' ' + (u.pol_name || '경찰행정학과') + ': 형사사법·치안정책 관심도, 규칙 준수 및 공동체 리더십·봉사 기록 확인.'; },
+          setek: function() { return '정치와 법·사회문화·생활과 윤리 세특에서 "범죄 예방 정책과 인권 보호", "사이버 치안 및 청소년 선도 제도" 탐구 기록.'; }
         };
       }
-
       if (q.indexOf('의예') !== -1 || q.indexOf('의대') !== -1 || q.indexOf('치의') !== -1 || q.indexOf('한의') !== -1 || q.indexOf('수의') !== -1 || q.indexOf('약학') !== -1) {
         var isMed = q.indexOf('약학') === -1;
         return {
-          tag: 'med',
-          strictOnly: true,
-          cutOffset: isMed ? -1.15 : -0.90,
-          suneung: function() {
-            return isMed ? '수시 최저 매우 높음(3개 합 3~4 수준) · 수능/모의고사 1.0~1.3등급권'
-                         : '수시 최저 높음(3개 합 4~5 수준) · 수능/모의고사 1.3~1.7등급권';
-          },
-          hakjong: function(u) {
-            return u.univ + ' ' + q + ': 최상위 교과 성취, 생명·화학 심화 탐구, 의료 윤리·봉사 및 면접 대비 필수.';
-          },
-          setek: function() {
-            return '생명과학·화학·수학 세특에서 "약물 전달 원리(DDS)", "유전자 발현 조절과 질환 기전", "임상 통계 해석" 심화 탐구 기록.';
-          }
+          tag: 'med', strictOnly: true, cutOffset: isMed ? -1.15 : -0.90,
+          suneung: function() { return isMed ? '수시 최저 매우 높음(3합 3~4 수준) · 수능/모의고사 1.0~1.3등급권' : '수시 최저 높음(3합 4~5 수준) · 수능/모의고사 1.3~1.7등급권'; },
+          hakjong: function(u) { return u.univ_name + ' ' + q + ': 최상위 교과 성취, 생명·화학 심화 탐구, 의료 윤리·봉사 및 면접 대비 필수.'; },
+          setek: function() { return '생명과학·화학·수학 세특에서 "약물 전달 원리(DDS)", "유전자 발현 조절과 질환 기전", "임상 통계 해석" 심화 탐구 기록.'; }
         };
       }
-
-      if (q.indexOf('간호') !== -1 || q.indexOf('물리치료') !== -1 || q.indexOf('임상병리') !== -1 || q.indexOf('치위생') !== -1 || q.indexOf('보건') !== -1) {
+      if (q.indexOf('간호') !== -1 || q.indexOf('물리치료') !== -1 || q.indexOf('임상병리') !== -1 || q.indexOf('치위생') !== -1 || q.indexOf('치기공') !== -1 || q.indexOf('방사선') !== -1 || q.indexOf('응급구조') !== -1 || q.indexOf('작업치료') !== -1 || q.indexOf('보건') !== -1) {
         return {
-          tag: 'nur',
-          strictOnly: true,
-          cutOffset: -0.25,
-          suneung: function(c9) {
-            return c9 <= 2.8 ? '수시 최저 적용 대학 다수 · 수능/모의고사 2.4~3.2등급권' : '수시 최저 미적용 위주 · 수능/모의고사 3.3~4.5등급권';
-          },
-          hakjong: function(u) {
-            return u.univ + ' ' + q + ': 생명과학·화학 기초 성취와 환자 공감·봉사·협업 공동체 역량 중점 평가.';
-          },
-          setek: function() {
-            return '생명과학·화학·보건·윤리 세특에서 "' + q + ' 연계 감염 예방·재활·돌봄 사례 탐구" 기록.';
-          }
+          tag: 'nur', strictOnly: true, cutOffset: -0.25,
+          suneung: function(u) { return u.min_suneung + ' (보건·간호계열 최저 강화 주의)'; },
+          hakjong: function(u) { return u.univ_name + ' ' + q + ': 생명과학·화학 기초 성취와 환자 공감·봉사·협업 공동체 역량 중점 평가.'; },
+          setek: function() { return '생명과학·화학·보건·윤리 세특에서 "' + q + ' 연계 감염 예방·재활·돌봄 사례 탐구" 기록.'; }
         };
       }
-
       if (q.indexOf('교육') !== -1 || q.indexOf('교대') !== -1 || q.indexOf('사범') !== -1) {
         return {
-          tag: 'edu',
-          strictOnly: true,
-          cutOffset: -0.15,
-          suneung: function(c9) {
-            return c9 <= 2.8 ? '수시 최저 일부 적용 · 수능/모의고사 2.3~3.0등급권' : '수시 최저 미적용 중심 · 수능/모의고사 3.1~4.2등급권';
-          },
-          hakjong: function(u) {
-            return u.univ + ' ' + q + ': 교육봉사·멘토링·수업 설계 활동과 교직적성·인성 면접 준비가 핵심.';
-          },
-          setek: function() {
-            return '전 교과 세특에서 "학생 맞춤형 학습 자료 제작", "' + q + ' 연계 수업 활동 설계 및 피드백" 탐구 기록.';
-          }
+          tag: 'edu', strictOnly: true, cutOffset: -0.15,
+          suneung: function(u) { return u.min_suneung; },
+          hakjong: function(u) { return u.univ_name + ' ' + q + ': 교육봉사·멘토링·수업 설계 활동과 교직적성·인성 면접 준비가 핵심.'; },
+          setek: function() { return '전 교과 세특에서 "학생 맞춤형 학습 자료 제작", "' + q + ' 연계 수업 활동 설계 및 피드백" 탐구 기록.'; }
         };
       }
-
+      if (q.indexOf('항공') !== -1 || q.indexOf('호텔') !== -1 || q.indexOf('조리') !== -1 || q.indexOf('웹툰') !== -1 || q.indexOf('애니') !== -1 || q.indexOf('실용음악') !== -1 || q.indexOf('반려동물') !== -1) {
+        return {
+          tag: 'art', strictOnly: true, cutOffset: 0,
+          suneung: function(u) { return u.min_suneung; },
+          hakjong: function(u) { return u.univ_name + ' ' + q + ': 실무 포트폴리오·면접 태도·전공 열정 및 관련 동아리/진로 활동 중심 평가.'; },
+          setek: function() { return '관련 교과·창체·동아리에서 "' + q + ' 현장 사례 분석 및 직접 기획·제작 실습 경험" 기록.'; }
+        };
+      }
       if (q.indexOf('컴퓨터') !== -1 || q.indexOf('소프트웨어') !== -1 || q.indexOf('인공지능') !== -1 || lower.indexOf('ai') !== -1 || q.indexOf('반도체') !== -1 || q.indexOf('기계') !== -1 || q.indexOf('전자') !== -1 || q.indexOf('건축') !== -1 || q.indexOf('공학') !== -1) {
         return {
-          tag: 'eng',
-          strictOnly: true,
-          cutOffset: -0.10,
-          suneung: function(c9) {
-            return c9 <= 2.2 ? '수시 최저 일부 적용 · 수능/모의고사 국·수·탐 평균 1.6~2.3등급권'
-                 : (c9 <= 3.3 ? '수시 최저 일부 적용 · 수능/모의고사 2.5~3.5등급권' : '수시 최저 미적용 중심 · 수능/모의고사 3.6~4.8등급권');
-          },
-          hakjong: function(u) {
-            return u.univ + ' ' + q + ': 수학·물리/화학·정보 과목 이수 충실도와 문제 해결·실험·모델링 탐구 깊이 평가.';
-          },
-          setek: function() {
-            return '수학·물리·화학·정보 세특에서 "' + q + ' 원리를 적용한 문제 해결·실험·데이터 분석 과정" 기록.';
-          }
+          tag: 'eng', strictOnly: true, cutOffset: -0.10,
+          suneung: function(u) { return u.min_suneung; },
+          hakjong: function(u) { return u.univ_name + ' ' + q + ': 수학·물리/화학·정보 과목 이수 충실도와 문제 해결·실험·모델링 탐구 깊이 평가.'; },
+          setek: function() { return '수학·물리·화학·정보 세특에서 "' + q + ' 원리를 적용한 문제 해결·실험·데이터 분석 과정" 기록.'; }
         };
       }
-
       return {
-        tag: 'all',
-        strictOnly: false,
-        cutOffset: 0,
-        suneung: function(c9) {
-          return c9 <= 2.1 ? '수시 최저 적용 전형 다수 · 수능/모의고사 1.6~2.2등급권'
-               : (c9 <= 3.3 ? '수시 최저 일부 적용 · 수능/모의고사 2.5~3.6등급권' : '수시 최저 미적용 중심 · 수능/모의고사 3.7~5.0등급권');
-        },
-        hakjong: function(u) {
-          return u.univ + ' ' + q + ': 교과 성취도, 전공 관련 탐구 세특, 교내 협업·공동체 활동 일관성 평가.';
-        },
-        setek: function() {
-          return '국어·수학·영어·탐구 세특에서 "' + q + '" 관련 주제를 조사·분석하고 한계와 제언까지 정리한 탐구 기록.';
-        }
+        tag: 'all', strictOnly: false, cutOffset: 0,
+        suneung: function(u) { return u.min_suneung; },
+        hakjong: function(u) { return u.univ_name + ' ' + q + ': 교과 성취도, 전공 관련 탐구 세특, 교내 협업·공동체 활동 일관성 평가.'; },
+        setek: function() { return '국어·수학·영어·탐구 세특에서 "' + q + '" 관련 주제를 조사·분석하고 한계와 제언까지 정리한 탐구 기록.'; }
       };
     }
 
     function buildAnalysisSummary(it, stats) {
+      var p = it.prec;
       var gapText;
-      if (stats.count === 0 || stats.avg <= 0) {
-        gapText = '현재 1번 내신 점수가 0.00(미입력) 상태입니다. 위에서 점수를 입력하면 내 성적과의 차이가 자동 계산됩니다.';
+      if (!stats.hasInput) {
+        gapText = '현재 1번 내신 점수가 0.00(미입력) 상태입니다. 위에서 점수를 입력하거나 가상학생(S01~S10)을 선택하면 대학별 반영비율 환산 내신이 자동 계산됩니다.';
       } else {
-        var curCut = state.gradeScale === 5 ? it.cut5 : it.cut9;
-        var gap = curCut - stats.avg;
-        gapText = gap >= 0
-          ? ('내 입력 평균(' + stats.avg.toFixed(2) + ')보다 예상 컷이 ' + gap.toFixed(2) + '등급 여유가 있습니다.')
-          : ('내 입력 평균(' + stats.avg.toFixed(2) + ')보다 예상 컷이 ' + Math.abs(gap).toFixed(2) + '등급 높습니다.');
+        var dispConv = state.gradeScale === 5 ? p.conv5 : p.conv9;
+        var dispGyo = state.gradeScale === 5 ? p.cut5Gyo : p.cut9Gyo;
+        var dispJong = state.gradeScale === 5 ? p.cut5Jong : p.cut9Jong;
+        gapText = '내 대학별 환산 내신 ' + dispConv.toFixed(2) + '등급(' + state.gradeScale + '등급제) → 교과컷 ' + dispGyo.toFixed(2) + '(' + p.probGyo + '%) · 학종컷 ' + dispJong.toFixed(2) + '(' + p.probJong + '%) [' + p.bestType + ']';
       }
-
-      return '• 3개년 추이 종합: ' + it.trend3y + '.\n' +
-             '• 내 성적 대비 분석: ' + gapText + ' (5등급제 ' + it.cut5.toFixed(2) + ' / 9등급제 ' + it.cut9.toFixed(2) + ' 기준)\n' +
-             '• 전형·반영 기준 체크: ' + it.criteria + ' → 원서 접수 전 입학처 요강에서 반영과목·최저·면접 유무를 최종 확인하세요.';
+      return '• 정밀 환산 진단: ' + gapText + '\n' +
+             '• 3개년 경향 및 충원: ' + it.trend3y + ' (3개년 평균 경쟁률 ' + it.rate_3yr + ':1 · 충원율 ' + it.add_pass_pct + '%)\n' +
+             '• 전형·반영 기준 체크: ' + it.criteria + ' → 원서 접수 전 입학처 요강에서 반영과목·수능최저·면접 유무를 최종 확인하세요.';
     }
 
     function renderFreeMajorSearch() {
       var rawKw = (document.getElementById('free-major-input').value || '').trim();
       var regF = document.getElementById('free-region-filter').value;
+      var tierF = document.getElementById('tier-filter').value;
       var prof = buildMajorProfile(rawKw);
       var stats = computeGpaStats();
 
       var btnEl = document.getElementById('free-search-btn');
-      if (btnEl) {
-        btnEl.textContent = rawKw ? (rawKw + ' 보기') : '전국 대학 보기';
+      if (btnEl) btnEl.textContent = rawKw ? (rawKw + ' 보기') : '전국 대학 보기';
+
+      var normKw = rawKw.replace(/\s+/g, '').toLowerCase();
+      var matchedDirectUniv = rawKw.length >= 2 && NATIONAL_UNIVERSITIES.some(function(u) {
+        return u.univ_name.replace(/\s+/g, '').toLowerCase().indexOf(normKw) !== -1;
+      });
+
+      function is2YearUniv(u) {
+        var t = String(u.tags || '').split(',').map(function(x) { return x.trim(); });
+        return t.indexOf('2y') !== -1 || String(u.univ_name || '').indexOf('2년제') !== -1 || String(u.univ_name || '').indexOf('전문') !== -1;
       }
 
       var univList = NATIONAL_UNIVERSITIES.filter(function(u) {
-        if (regF !== 'all' && u.region !== regF) return false;
-        if (prof.strictOnly) return u.tags.indexOf(prof.tag) !== -1;
-        return u.tags.indexOf('all') !== -1 || u.tags.indexOf(prof.tag) !== -1;
+        var is2y = is2YearUniv(u);
+        if (regF === '4y' && is2y) return false;
+        if (regF === '2y' && !is2y) return false;
+        if (regF !== 'all' && regF !== '4y' && regF !== '2y' && u.region !== regF) return false;
+
+        if (matchedDirectUniv) {
+          return u.univ_name.replace(/\s+/g, '').toLowerCase().indexOf(normKw) !== -1;
+        }
+        if (rawKw && (normKw.indexOf('전문대') !== -1 || normKw.indexOf('2년제') !== -1)) {
+          return is2y;
+        }
+        var tagArr = String(u.tags || 'all').split(',').map(function(x) { return x.trim(); });
+        if (prof.strictOnly) {
+          if (tagArr.indexOf(prof.tag) !== -1) return true;
+          // Also match keyword inside criteria/trend3y (e.g. 치기공, 방사선, 항공, 웹툰, 반려동물)
+          var extraHay = (String(u.criteria || '') + ' ' + String(u.trend3y || '') + ' ' + String(u.pol_name || '')).replace(/\s+/g, '').toLowerCase();
+          return normKw.length >= 2 && extraHay.indexOf(normKw) !== -1;
+        }
+        if (rawKw && normKw.length >= 2) {
+          var textHay = (String(u.criteria || '') + ' ' + String(u.trend3y || '')).replace(/\s+/g, '').toLowerCase();
+          if (textHay.indexOf(normKw) !== -1) return true;
+        }
+        return tagArr.indexOf('all') !== -1 || tagArr.indexOf(prof.tag) !== -1;
       });
 
-      var items = univList.map(function(u, i) {
-        var cut9 = Math.max(1.05, Math.min(6.80, u.base9 + prof.cutOffset));
-        var cut5 = toCut5(cut9);
-        var majorName = (prof.tag === 'pol') ? (u.polName || rawKw) : (rawKw || '주요 모집단위');
-
-        var myStatus = '내신 0.00(참고용)';
-        if (stats.count > 0 && stats.avg > 0) {
-          var curCut = state.gradeScale === 5 ? cut5 : cut9;
-          var diff = curCut - stats.avg;
-          myStatus = diff >= 0.25 ? '내 성적 기준 안정' : (diff >= -0.15 ? '내 성적 기준 적정' : (diff >= -0.65 ? '내 성적 기준 상향' : '내 성적 기준 도전'));
-        }
-
+      var allItems = univList.map(function(u) {
+        var prec = calcSusiPrecision(u, stats, matchedDirectUniv ? 0 : prof.cutOffset);
+        var majorName = matchedDirectUniv ? '주요 모집단위' : ((prof.tag === 'pol') ? (u.pol_name || rawKw) : (rawKw || '주요 모집단위'));
         return {
-          id: 'fm_' + i + '_' + majorName,
-          univ: u.univ,
+          id: 'su_' + u.id + '_' + majorName,
+          rawUniv: u,
+          univ: u.univ_name,
           city: u.city,
           region: u.region,
           major: majorName,
-          cut9: cut9,
-          cut5: cut5,
-          myStatus: myStatus,
-          suneung: prof.suneung(cut9),
+          base9: Number(u.base9) || 3.0,
+          prec: prec,
+          suneung: prof.suneung(u),
           hakjong: prof.hakjong(u),
           setek: prof.setek(),
           criteria: u.criteria,
-          trend3y: u.trend3y
+          trend3y: u.trend3y,
+          rate_3yr: Number(u.rate_3yr) || 9.0,
+          add_pass_pct: Number(u.add_pass_pct) || 100
         };
       });
 
-      latestFreeItems = items;
+      var reachCnt = 0, fitCnt = 0, safeCnt = 0, gyoCnt = 0, jongCnt = 0;
+      allItems.forEach(function(it) {
+        if (it.prec.tier === '소신') reachCnt++;
+        else if (it.prec.tier === '적정') fitCnt++;
+        else safeCnt++;
+        if (it.prec.probGyo >= it.prec.probJong) gyoCnt++;
+        else jongCnt++;
+      });
+
+      document.getElementById('cnt-reach').textContent = reachCnt + '개교';
+      document.getElementById('cnt-fit').textContent = fitCnt + '개교';
+      document.getElementById('cnt-safe').textContent = safeCnt + '개교';
+      document.getElementById('cnt-gyogwa').textContent = stats.hasInput ? gyoCnt : 0;
+      document.getElementById('cnt-jonghap').textContent = stats.hasInput ? jongCnt : 0;
+      document.getElementById('cnt-total').textContent = allItems.length;
+
+      var filtered = allItems.filter(function(it) {
+        if (!stats.hasInput || rawKw) return true;
+        if (tierF === '안정') return it.prec.tier === '안정';
+        if (tierF === '적정') return it.prec.tier === '적정';
+        return true;
+      });
+
+      filtered.sort(function(a, b) {
+        return smartSortCompareItems(a, b, stats.hasInput, state.priorityTier);
+      });
+
+      latestFreeItems = filtered;
       document.getElementById('free-major-count-badge').textContent =
-        (rawKw ? ('"' + rawKw + '" ') : '') + items.length + '개 전국 대학';
+        (rawKw ? ('"' + rawKw + '" ') : '') + filtered.length + '개 전국 대학';
+
+      var sumLine = stats.hasInput
+        ? ('내 내신 ' + stats.avg.toFixed(2) + '등급(' + state.gradeScale + '등급제) · 대학별 반영비율 정밀환산 ' + filtered.length + '개 대학 표시' + (state.priorityTier ? ' · [' + state.priorityTier + '] 우선 정렬 중' : ' · 내 성적대 맞춤 추천순'))
+        : ('총 ' + filtered.length + '개 전국 대학 수시 정밀 환산 준비 완료 · 위에서 내신을 입력하거나 가상학생(S01~S10)을 선택해 보세요.');
+      document.getElementById('list-summary-text').textContent = sumLine;
 
       var grid = document.getElementById('free-major-cards-grid');
       grid.innerHTML = '';
 
-      items.forEach(function(it) {
-        var inPort = state.portfolio.some(function(p) { return p.id === it.id; });
+      if (filtered.length === 0) {
+        grid.innerHTML = '<div class="rounded-3xl bg-white border border-slate-200 p-8 text-center text-xs font-bold text-slate-500">조건에 일치하는 대학이 없습니다. 필터를 [내 성적대 맞춤 추천순(전체)]로 변경하거나 검색어를 확인해 보세요.</div>';
+        renderPortfolio();
+        runSusiSimulation(false);
+        return;
+      }
+
+      filtered.forEach(function(it) {
+        var u = it.rawUniv;
+        var p = it.prec;
+        var inPort = state.portfolio.some(function(x) { return x.id === it.id; });
         var isExpanded = state.expandedAnalysisId === it.id;
         var safeId = it.id.replace(/'/g, "\\'");
 
+        var tierBadgeCls = !stats.hasInput ? 'bg-indigo-50 text-indigo-700'
+          : (p.tier === '안정' ? 'bg-emerald-100 text-emerald-900' : (p.tier === '적정' ? 'bg-blue-100 text-blue-900' : 'bg-rose-100 text-rose-800'));
+        var tierBadgeText = stats.hasInput ? (p.tier + ' · ' + p.bestProb + '%') : '내신 0.00(참고용)';
+
+        var typeBadgeHtml = stats.hasInput
+          ? ('<span class="px-2 py-0.5 rounded-lg text-[11px] font-black ' + (p.bestType === '교과 유리' ? 'bg-teal-100 text-teal-900' : 'bg-violet-100 text-violet-900') + '">' + p.bestType + '</span>')
+          : '';
+        var tagBadgeHtml = (stats.hasInput && p.tag)
+          ? ('<span class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900 text-[10px] font-black">✨ ' + p.tag + '</span>')
+          : '';
+
+        var weightLabel = u.tam_rule === 'top3'
+          ? '우수 3교과 반영 (35/35/30%)'
+          : ('국' + u.w_kor + '·수' + u.w_math + '·영' + u.w_eng + '·탐' + u.w_tam);
+
+        var dispConv = state.gradeScale === 5 ? p.conv5 : p.conv9;
+        var dispGyo = state.gradeScale === 5 ? p.cut5Gyo : p.cut9Gyo;
+        var dispJong = state.gradeScale === 5 ? p.cut5Jong : p.cut9Jong;
+
+        var ringCls = (state.priorityTier && p.tier === state.priorityTier)
+          ? 'border-emerald-500 ring-2 ring-emerald-200'
+          : 'border-slate-200';
+
         var card = document.createElement('div');
-        card.className = 'rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 shadow-xs space-y-3.5';
+        card.className = 'rounded-3xl bg-white border ' + ringCls + ' p-5 sm:p-6 shadow-xs space-y-3.5';
         card.innerHTML =
           '<div class="flex flex-wrap items-start justify-between gap-2">' +
             '<div>' +
               '<div class="flex flex-wrap items-center gap-1.5">' +
+                '<span class="px-2 py-0.5 rounded-lg text-[10px] font-black ' + (is2YearUniv(u) ? 'bg-violet-100 text-violet-800' : 'bg-slate-200/80 text-slate-700') + '">' + (is2YearUniv(u) ? '2·3년제(6회외)' : '4년제') + '</span>' +
                 '<span class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold">' + it.region + ' · ' + it.city + '</span>' +
-                '<span class="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-[11px] font-extrabold">' + it.myStatus + '</span>' +
+                '<span class="px-2.5 py-0.5 rounded-lg text-[11px] font-black ' + tierBadgeCls + '">' + tierBadgeText + '</span>' +
+                typeBadgeHtml +
+                tagBadgeHtml +
               '</div>' +
               '<h3 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1.5">' + it.univ + ' · <span class="text-indigo-700">' + it.major + '</span></h3>' +
             '</div>' +
@@ -635,16 +1333,39 @@
               '</button>' +
             '</div>' +
           '</div>' +
-          '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">' +
-            '<div class="rounded-2xl bg-emerald-50/70 border border-emerald-100 p-3.5 space-y-1">' +
-              '<p class="font-extrabold text-emerald-950">합격 가능 내신 점수 (5등급·9등급 병기)</p>' +
-              '<p class="text-sm font-black text-emerald-700">5등급제 ' + it.cut5.toFixed(2) + '등급 / 9등급제 ' + it.cut9.toFixed(2) + '등급</p>' +
+
+          '<div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">' +
+            '<div>' +
+              '<p class="text-[10px] font-bold text-slate-400">반영비율</p>' +
+              '<p class="font-black text-slate-800 mt-0.5">' + weightLabel + '</p>' +
             '</div>' +
-            '<div class="rounded-2xl bg-blue-50/70 border border-blue-100 p-3.5 space-y-1">' +
-              '<p class="font-extrabold text-blue-950">합격권 수능 성적</p>' +
-              '<p class="text-xs font-bold text-slate-800 leading-relaxed">' + it.suneung + '</p>' +
+            '<div>' +
+              '<p class="text-[10px] font-bold text-slate-400">내 환산 내신 (' + state.gradeScale + '등급제)</p>' +
+              '<p class="font-black ' + (stats.hasInput ? 'text-emerald-700' : 'text-slate-400') + ' mt-0.5">' + (stats.hasInput ? (dispConv.toFixed(2) + '등급') : '점수 미입력') + '</p>' +
+            '</div>' +
+            '<div>' +
+              '<p class="text-[10px] font-bold text-teal-600">학생부교과 컷 / 확률</p>' +
+              '<p class="font-black text-teal-900 mt-0.5">' + dispGyo.toFixed(2) + '등급' + (stats.hasInput ? (' · ' + p.probGyo + '%') : '') + '</p>' +
+            '</div>' +
+            '<div>' +
+              '<p class="text-[10px] font-bold text-indigo-600">학생부종합 컷 / 확률</p>' +
+              '<p class="font-black text-indigo-900 mt-0.5">' + dispJong.toFixed(2) + '등급' + (stats.hasInput ? (' · ' + p.probJong + '%') : '') + '</p>' +
             '</div>' +
           '</div>' +
+
+          '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">' +
+            '<div class="rounded-2xl bg-emerald-50/70 border border-emerald-100 p-3.5 space-y-1">' +
+              '<p class="font-extrabold text-emerald-950">교과·학종 컷 병기 (5등급제 / 9등급제)</p>' +
+              '<p class="text-xs font-black text-emerald-800">교과: 5등급 ' + p.cut5Gyo.toFixed(2) + ' / 9등급 ' + p.cut9Gyo.toFixed(2) + '</p>' +
+              '<p class="text-xs font-black text-indigo-800">학종: 5등급 ' + p.cut5Jong.toFixed(2) + ' / 9등급 ' + p.cut9Jong.toFixed(2) + '</p>' +
+            '</div>' +
+            '<div class="rounded-2xl bg-blue-50/70 border border-blue-100 p-3.5 space-y-1">' +
+              '<p class="font-extrabold text-blue-950">수능최저학력기준 &amp; 3개년 충원</p>' +
+              '<p class="text-xs font-bold text-slate-800 leading-relaxed">' + it.suneung + '</p>' +
+              '<p class="text-[11px] font-bold text-blue-700">평균 경쟁률 ' + it.rate_3yr.toFixed(1) + ':1 · 전년 충원율 ' + it.add_pass_pct + '%</p>' +
+            '</div>' +
+          '</div>' +
+
           '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">' +
             '<div class="rounded-2xl bg-indigo-50/60 border border-indigo-100 p-3.5 space-y-1">' +
               '<p class="font-extrabold text-indigo-950">학종 준비 포인트</p>' +
@@ -655,6 +1376,7 @@
               '<p class="text-slate-800 leading-relaxed">' + it.setek + '</p>' +
             '</div>' +
           '</div>' +
+
           '<div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-1.5 text-xs">' +
             '<p class="font-extrabold text-slate-900">최근 3년 입시결과 경향 및 반영 기준</p>' +
             '<p class="text-slate-700 leading-relaxed"><span class="font-bold text-slate-900">• 3개년 경향:</span> ' + it.trend3y + '</p>' +
@@ -667,8 +1389,12 @@
           '</div>';
         grid.appendChild(card);
       });
+
+      renderPortfolio();
+      runSusiSimulation(false);
     }
 
+    // ==================== 수시 6장 포트폴리오 & 시뮬레이션 ====================
     function togglePortfolio(id) {
       var idx = -1;
       for (var i = 0; i < state.portfolio.length; i++) {
@@ -685,18 +1411,21 @@
         if (found) state.portfolio.push(found);
       }
       renderPortfolio();
+      runSusiSimulation(false);
       renderFreeMajorSearch();
     }
 
     function clearPortfolio() {
       state.portfolio = [];
       renderPortfolio();
+      runSusiSimulation(false);
       renderFreeMajorSearch();
     }
 
     function renderPortfolio() {
       document.getElementById('portfolio-count-badge').textContent = state.portfolio.length + ' / 6';
       var list = document.getElementById('portfolio-list');
+      var stats = computeGpaStats();
 
       if (state.portfolio.length === 0) {
         list.innerHTML =
@@ -709,7 +1438,9 @@
 
       list.innerHTML = '';
       state.portfolio.forEach(function(it, i) {
-        var cutText = state.gradeScale === 5 ? (it.cut5.toFixed(2) + '등급(5등급제)') : (it.cut9.toFixed(2) + '등급(9등급제)');
+        var prec = calcSusiPrecision(it.rawUniv, stats, 0);
+        var cutGyo = state.gradeScale === 5 ? prec.cut5Gyo : prec.cut9Gyo;
+        var cutJong = state.gradeScale === 5 ? prec.cut5Jong : prec.cut9Jong;
         var row = document.createElement('div');
         row.className = 'rounded-2xl bg-slate-800/90 border border-slate-700/80 px-3.5 py-2.5 flex items-center justify-between gap-2';
         row.innerHTML =
@@ -718,11 +1449,73 @@
               '<span class="text-[11px] font-black text-emerald-400">' + (i + 1) + '장</span>' +
               '<span class="text-xs font-extrabold text-white truncate">' + it.univ + ' ' + it.major + '</span>' +
             '</div>' +
-            '<p class="text-[11px] text-slate-400 truncate">예상컷 ' + cutText + '</p>' +
+            '<p class="text-[11px] text-slate-400 truncate">교과 ' + cutGyo.toFixed(2) + ' · 학종 ' + cutJong.toFixed(2) + (stats.hasInput ? (' (' + prec.tier + ' ' + prec.bestProb + '%)') : '') + '</p>' +
           '</div>' +
           '<button type="button" onclick="togglePortfolio(\'' + it.id.replace(/'/g, "\\'") + '\')" class="text-xs text-slate-400 hover:text-rose-400 font-bold cursor-pointer shrink-0">삭제</button>';
         list.appendChild(row);
       });
+    }
+
+    function runSusiSimulation(isManual) {
+      var stats = computeGpaStats();
+      var box = document.getElementById('sim-cards-box');
+      var statusEl = document.getElementById('sim-status-text');
+      var badgeEl = document.getElementById('sim-pass-badge');
+      var balBox = document.getElementById('sim-balance-box');
+
+      if (state.portfolio.length === 0) {
+        statusEl.textContent = '수시 6장 기준 교과·학종 예측';
+        badgeEl.textContent = '합격 유력 0/0';
+        box.innerHTML = '<p class="text-xs text-slate-500 text-center py-3 bg-white/80 rounded-2xl border border-emerald-100">위 수시 6장 포트폴리오에 대학을 담으면 각 대학의 교과·학종 예상 합격 확률과 밸런스가 진단됩니다.</p>';
+        if (balBox) balBox.classList.add('hidden');
+        if (isManual) alert('먼저 위 수시 6장 포트폴리오에 대학을 담아주세요.');
+        return;
+      }
+
+      var passCnt = 0, safeCnt = 0, fitCnt = 0, reachCnt = 0;
+      box.innerHTML = '';
+
+      state.portfolio.forEach(function(it) {
+        var p = calcSusiPrecision(it.rawUniv, stats, 0);
+        if (p.tier === '안정') { safeCnt++; passCnt++; }
+        else if (p.tier === '적정') { fitCnt++; passCnt++; }
+        else { reachCnt++; }
+
+        var cls = p.tier === '안정' ? 'bg-emerald-100 text-emerald-800'
+          : (p.tier === '적정' ? 'bg-blue-100 text-blue-800' : 'bg-rose-100 text-rose-800');
+        var item = document.createElement('div');
+        item.className = 'flex items-center justify-between rounded-xl bg-white border border-emerald-200 px-3 py-2 text-xs';
+        item.innerHTML =
+          '<div class="min-w-0 pr-2">' +
+            '<p class="font-black text-slate-900 truncate">' + it.univ + ' <span class="text-slate-500 font-bold">(' + it.major + ')</span></p>' +
+            '<p class="text-[10px] text-slate-500">교과 ' + p.probGyo + '% · 학종 ' + p.probJong + '% (' + p.bestType + ')</p>' +
+          '</div>' +
+          '<div class="flex items-center gap-1.5 shrink-0">' +
+            '<span class="px-2 py-0.5 rounded-md text-[10px] font-black ' + cls + '">' + p.tier + '</span>' +
+            '<span class="font-black text-emerald-700">' + p.bestProb + '%</span>' +
+          '</div>';
+        box.appendChild(item);
+      });
+
+      statusEl.textContent = stats.hasInput
+        ? ('내신 ' + stats.avg.toFixed(2) + '등급(' + state.gradeScale + '등급제) 정밀환산')
+        : '내신 미입력 (점수 입력 후 재확인)';
+      badgeEl.textContent = '합격 유력 ' + passCnt + '/' + state.portfolio.length;
+
+      if (balBox) {
+        balBox.classList.remove('hidden');
+        var advice = '';
+        if (!stats.hasInput) {
+          advice = '💡 상단에 내신 점수를 입력하시면 6장 조합의 상향·적정·안정 밸런스를 정밀 진단해 드립니다.';
+        } else if (safeCnt === 0) {
+          advice = '⚠️ 현재 안정 카드가 0장입니다(상향 ' + reachCnt + ' · 적정 ' + fitCnt + '). 수시 6장은 최소 1~2장의 안정 카드를 반드시 포함해 납치·전멸 리스크를 줄이세요.';
+        } else if (reachCnt === 0 && state.portfolio.length >= 4) {
+          advice = '✅ 안정 ' + safeCnt + ' · 적정 ' + fitCnt + '장으로 매우 안정적인 조합입니다. 남은 카드나 1~2장은 한 단계 위 대학 학종 상향으로 활용해 볼 여력이 있습니다.';
+        } else {
+          advice = '✅ 균형 잡힌 수시 조합입니다! (상향 ' + reachCnt + ' · 적정 ' + fitCnt + ' · 안정 ' + safeCnt + '장) 각 대학의 수능최저 충족 가능성과 면접·논술 일정 중복 여부만 최종 점검하세요.';
+        }
+        balBox.textContent = advice;
+      }
     }
 
     function copyPortfolioText() {
@@ -730,26 +1523,35 @@
         alert('먼저 카드에서 [☆ 6장 담기]로 대학·학과를 담아주세요.');
         return;
       }
-      var lines = ['[수능애 수시 6장 · 3개년 경향/반영기준 요약]', document.getElementById('portfolio-summary-line').textContent, ''];
+      var stats = computeGpaStats();
+      var lines = ['[수능애 수시 6장 · 정밀환산 및 3개년 경향 요약]', document.getElementById('portfolio-summary-line').textContent, ''];
       state.portfolio.forEach(function(it, i) {
-        lines.push((i + 1) + '. ' + it.univ + ' ' + it.major + ' (5등급제 ' + it.cut5.toFixed(2) + ' / 9등급제 ' + it.cut9.toFixed(2) + ')');
+        var p = calcSusiPrecision(it.rawUniv, stats, 0);
+        lines.push((i + 1) + '. ' + it.univ + ' ' + it.major + ' (교과 5등급 ' + p.cut5Gyo.toFixed(2) + '/9등급 ' + p.cut9Gyo.toFixed(2) + ' · 학종 9등급 ' + p.cut9Jong.toFixed(2) + (stats.hasInput ? ' · ' + p.tier + ' ' + p.bestProb + '% ' + p.bestType : '') + ')');
+        lines.push('   - 수능최저: ' + it.suneung);
         lines.push('   - 3개년 경향: ' + it.trend3y);
         lines.push('   - 반영 기준: ' + it.criteria);
-        lines.push('   - 세특 방향: ' + it.setek);
       });
       var text = lines.join('\n');
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(function() {
-          alert('수시 6장 및 3개년 경향/반영기준 요약이 복사되었습니다.');
+          alert('수시 6장 정밀환산 요약이 복사되었습니다.');
         });
       } else {
         prompt('아래 내용을 복사해 사용하세요:', text);
       }
     }
 
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') { closeSheetSyncModal(); closeBatchVerifyModal(); }
+    });
+
+    loadLiveSheetConfig();
+    initSusiDatabase();
     renderGpaInputs();
     updateGpaDisplayAndPortfolio();
     renderFreeMajorSearch();
+    syncFromGoogleSheet(false);
   </script>
 </body>
 </html>
